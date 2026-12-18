@@ -1,5 +1,5 @@
 extends Node
-## LocalLLM: Gemma inside Vic's own process, through the VicBrain GDExtension (V-012).
+## LocalLLM: Gemma inside Vic's own process, through the VicBrain GDExtension (V-020).
 ##
 ## One node plays both roles the brain needs: the "server" (state: off / missing / starting /
 ## ready / failed, start and stop) and the "client" (one streaming completion at a time, cancel).

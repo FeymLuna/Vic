@@ -1,4 +1,4 @@
-// VicBrain: Gemma 4 (or any GGUF) via llama.cpp, inside Vic's process (V-012, Feym 2026-12-18).
+// VicBrain: Gemma 4 (or any GGUF) via llama.cpp, inside Vic's process (V-020, Feym 2026-12-18).
 //
 // No server, no socket: llama.cpp's shared libraries (the official b10621 release DLLs fetched by
 // tools/fetch-llama.ps1) are loaded at RUNTIME with LoadLibrary/dlopen, so

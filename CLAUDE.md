@@ -16,7 +16,7 @@ Eigenes Projekt. Muster aus FeymLuna/Fey dürfen übernommen werden, Code wird n
   Fast-Forward, lokale ungepushte Änderungen nie überschreiben, bei Abweichung Feym fragen.
 - Dateien, die nicht ins Repo gehören (Modell, Renders, Audio): `C:\Users\monds\Cowork\Projects\Vic`.
 - Auf Branch arbeiten, PR öffnen, nicht selbst mergen.
-- Gehirn: Gemma 4 12B **im Prozess** über die Erweiterung VicBrain (V-012, Feym 2026-12-18: kein Server, kein
+- Gehirn: Gemma 4 12B **im Prozess** über die Erweiterung VicBrain (V-020, Feym 2026-12-18: kein Server, kein
   Socket). Erst standalone, Remote erst später, wenn es sich bewährt hat. Vic schwebt (steht nicht).
 - Keine Modelle, keine VRM, keine privaten Dateien ins Repo (öffentlich). Feyms Testaufnahmen bleiben in
   `Cowork\Projects\Vic\brain-test\`.
@@ -36,9 +36,9 @@ Eigenes Projekt. Muster aus FeymLuna/Fey dürfen übernommen werden, Code wird n
 - `ui/tray.gd`: Menü "Mit Vic reden" / "Vic beenden" über Tray-Symbol und Rechtsklick auf Vic (V-011).
 - `os_bridge/vicbrain/`: C++ GDExtension `VicBrain`, lädt die llama.cpp-b10621-DLLs zur Laufzeit (nur Header im
   Repo), Worker-Thread, `poll()`-Ereignisse, Abbruch per Job-ID, KV-Prefix-Wiederverwendung. Build `build.cmd`.
-- `core/brain/`: Gehirn (V-012 bis V-014). `local_llm.gd` lädt das Modell über VicBrain und streamt Antworten
+- `core/brain/`: Gehirn (V-020 bis V-022). `local_llm.gd` lädt das Modell über VicBrain und streamt Antworten
   (Zustände off/missing/starting/ready/failed), `gemma_prompt.gd` baut das Gemma-4-Format ohne eigenes BOS, `reply_stream.gd` macht daraus
-  Stimmungs-Tag plus saubere Sätze, `repetition_guard.gd` zählt Kopien und Krückenwörter (Standard `guard_mode=observe`, blockiert nichts; `block` sperrt, V-014), `brain.gd` hält
+  Stimmungs-Tag plus saubere Sätze, `repetition_guard.gd` zählt Kopien und Krückenwörter (Standard `guard_mode=observe`, blockiert nichts; `block` sperrt, V-022), `brain.gd` hält
   Verlauf und Wiederholungsschleife. Einstellungen in `user://brain.cfg` (VRAM: `gpu_layers`, `kv_type`).
   Persona: `character/persona/system_prompt.md` (Feyms brain-test v2, unverändert) + `voice_lines.json`.
 - `ui/chat_box.gd` (fokussierbares Eingabefenster, Status auf Deutsch), `ui/speech_bubble.gd` (Sprechblase

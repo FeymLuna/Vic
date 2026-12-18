@@ -125,7 +125,7 @@ Explosion zurück, nach 1,5 s unter 1 cm. `tests/motion_capture.tscn` rendert da
 
 Feym fand den Tray-Eintrag nicht. Rechtsklick auf Vic öffnet jetzt dasselbe Menü mit "Vic beenden".
 
-## V-012 Gehirn: Gemma 4 12B im Prozess über llama.cpp (Feym, 2026-12-18)
+## V-020 Gehirn: Gemma 4 12B im Prozess über llama.cpp (Feym, 2026-12-18)
 
 **Entschieden (Feym, Karte 2026-12-18):** Gehirn im Prozess, kein lokaler Server. Vorher gebaut und verworfen:
 llama-server als Kindprozess auf 127.0.0.1 (hätte eine Ausnahme von "keine Netzwerk-APIs" gebraucht).
@@ -154,7 +154,7 @@ später ersetzen.
 `gpu_layers` in brain.cfg lässt Schichten auf der CPU; die Faustregel in der Vorlage (etwa 0,15 GB pro Schicht von 48)
 ist hochgerechnet, nicht gemessen. `kv_type=q8_0` spart KV-Speicher. Was `swa_full` zusätzlich kostet, ist offen.
 
-## V-013 Gemma-Format nach Googles Doku, ohne eigenes BOS
+## V-021 Gemma-Format nach Googles Doku, ohne eigenes BOS
 
 Gegengeprüft am 2026-12-18 (ai.google.dev Prompt-Formatting Gemma 4, Model Card google/gemma-4-12B-it, und das
 Chat-Template im Tokenizer von llama.cpp): Turns `<|turn>ROLLE\n ... <turn|>`, Rollen system/user/model. Ohne
@@ -165,7 +165,7 @@ schrieb `<bos>` selbst, der Server setzte es zusätzlich (`add_bos_token=true`);
 Anfrage vor doppeltem BOS. Vic schreibt es nicht selbst, VicBrain tokenisiert mit `add_special`. Ob das doppelte BOS die Testergebnisse verzerrt hat,
 ist offen.
 
-## V-014 Sperre gegen kopierte Prompt-Sätze und Lieblingswörter
+## V-022 Sperre gegen kopierte Prompt-Sätze und Lieblingswörter
 
 **Befund aus dem Gehirn-Test:** Gemma kopiert Beispielsätze wörtlich ("The room was just unusually quiet" in 3
 von 4 langen Läufen, "I'm not going anywhere" mehrfach) und greift zu Krückenwörtern ("I suppose" 24 von 117).

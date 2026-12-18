@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""VicBrain GDExtension (Gemma via llama.cpp in-process, V-012). Run from os_bridge/vicbrain/
+"""VicBrain GDExtension (Gemma via llama.cpp in-process, V-020). Run from os_bridge/vicbrain/
 (see build.cmd). Shares the godot-cpp submodule of VicOS. llama.cpp is NOT linked: only its
 pinned headers (include/, b10621, MIT) are used; the DLLs are loaded at runtime from tools/llama/."""
 env = SConscript("../vicos/godot-cpp/SConstruct")

@@ -10,7 +10,7 @@ export_credentials.cfg
 /character/model/*.png
 /character/model/*.png.import
 
-# Brain: the GGUF model never goes into git (7.7 GB, own licence terms), see V-012
+# Brain: the GGUF model never goes into git (7.7 GB, own licence terms), see V-020
 *.gguf
 
 # Local toolchain (tools/fetch-godot.ps1)
