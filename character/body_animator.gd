@@ -18,10 +18,15 @@ signal clip_finished(clip: String)
 
 const CLIP_DIR := "res://character/anim/"
 ## Base idles, looped. The first one that exists is the default; others rotate in for variety.
-const IDLE_CLIPS: PackedStringArray = ["breathing_idle", "happy"]
+const IDLE_CLIPS: PackedStringArray = ["female_idle", "breathing_idle", "happy"]
 ## Small self-initiated beats while nobody tells her what to do. Picked to fit Vic (bored, aloof,
 ## dismissive). The brain/life layer overrides this through play(); see set_autonomy().
-const IDLE_BEATS: PackedStringArray = ["bored", "look_away_gesture", "dismissing_gesture", "thinking", "yawn"]
+const IDLE_BEATS: PackedStringArray = ["bored", "look_away_gesture", "dismissing_gesture", "thinking", "yawn",
+	"neck_stretch", "cocky", "bashful"]
+## Clips that loop when played on request (mood idles), besides IDLE_CLIPS.
+const MOOD_LOOPS: PackedStringArray = ["sad_idle", "look_around"]
+## A clip with this track animates the fingers itself; the procedural finger curl then stands down.
+const FINGER_PROBE := "LeftIndexProximal"
 const BEAT_GAP_S := Vector2(18.0, 45.0)
 const IDLE_SWITCH_GAP_S := Vector2(40.0, 90.0)
 const BLEND_IN_S := 0.45
@@ -33,6 +38,7 @@ var autonomy := true          # self-initiated idle beats; the life/brain layer 
 
 var _idle := ""
 var _current := ""            # the clip currently owning the body ("" = idle)
+var _hold := false            # keep the last frame of _current until stop_gesture()
 var _beat_in := 0.0
 var _idle_switch_in := 0.0
 
@@ -60,7 +66,7 @@ func setup(model: Node3D) -> void:
 	if _idle == "":
 		_idle = player.get_animation_list()[0]
 	for n in player.get_animation_list():
-		player.get_animation(n).loop_mode = Animation.LOOP_LINEAR if n in IDLE_CLIPS else Animation.LOOP_NONE
+		player.get_animation(n).loop_mode = Animation.LOOP_LINEAR if n in IDLE_CLIPS or n in MOOD_LOOPS else Animation.LOOP_NONE
 	player.play(_idle)
 	available = true
 	_beat_in = randf_range(BEAT_GAP_S.x, BEAT_GAP_S.y)
@@ -98,12 +104,15 @@ func clip_names() -> PackedStringArray:
 	return player.get_animation_list() if available else PackedStringArray()
 
 
-## Play a one-shot gesture, cross-faded in; it fades back to the idle when it ends. Returns false if
+## Play a one-shot gesture, cross-faded in; it fades back to the idle when it ends. With hold the last
+## frame stays until stop_gesture() (offended arms stay crossed while the mood lasts). Returns false if
 ## the clip does not exist. A new gesture interrupts the current one (also cross-faded).
-func play(clip: String) -> bool:
+func play(clip: String, hold := false) -> bool:
 	if not has_clip(clip):
 		return false
 	_current = clip
+	_hold = hold
+	player.speed_scale = 1.0
 	player.play(clip, BLEND_IN_S)
 	clip_started.emit(clip)
 	return true
@@ -115,16 +124,49 @@ func stop_gesture() -> void:
 		return
 	var was := _current
 	_current = ""
+	_hold = false
+	player.speed_scale = 1.0
 	player.play(_idle, BLEND_OUT_S)
 	clip_finished.emit(was)
+
+
+## True when the clip that owns the body animates the fingers (Mixamo clips baked with fingers).
+func fingers_driven() -> bool:
+	if not available:
+		return false
+	var a := player.get_animation(_current if _current != "" else _idle)
+	return a != null and _has_finger_track(a)
+
+
+func _has_finger_track(a: Animation) -> bool:
+	if not a.has_meta("fingers"):
+		var found := false
+		for t in a.get_track_count():
+			if String(a.track_get_path(t)).ends_with(":" + FINGER_PROBE):
+				found = true
+				break
+		a.set_meta("fingers", found)
+	return a.get_meta("fingers")
 
 
 func current() -> String:
 	return _current
 
 
+## True while a held gesture sits on its last frame.
+func holding() -> bool:
+	return _hold and _current != "" and player.speed_scale == 0.0
+
+
 func _on_finished(clip: String) -> void:
 	if clip != _current:
+		return
+	if _hold:
+		# Freeze on the last frame but keep the player writing the pose every frame, so the additive
+		# layers above always start from the clip pose and never accumulate.
+		player.play(clip, 0.0)
+		player.seek(player.current_animation_length, true)
+		player.speed_scale = 0.0
 		return
 	_current = ""
 	player.play(_idle, BLEND_OUT_S)
