@@ -33,6 +33,7 @@ var autonomy := true          # self-initiated idle beats; the life/brain layer 
 
 var _idle := ""
 var _current := ""            # the clip currently owning the body ("" = idle)
+var _hold := false            # keep the last frame of _current until stop_gesture()
 var _beat_in := 0.0
 var _idle_switch_in := 0.0
 
@@ -98,12 +99,15 @@ func clip_names() -> PackedStringArray:
 	return player.get_animation_list() if available else PackedStringArray()
 
 
-## Play a one-shot gesture, cross-faded in; it fades back to the idle when it ends. Returns false if
+## Play a one-shot gesture, cross-faded in; it fades back to the idle when it ends. With hold the last
+## frame stays until stop_gesture() (offended arms stay crossed while the mood lasts). Returns false if
 ## the clip does not exist. A new gesture interrupts the current one (also cross-faded).
-func play(clip: String) -> bool:
+func play(clip: String, hold := false) -> bool:
 	if not has_clip(clip):
 		return false
 	_current = clip
+	_hold = hold
+	player.speed_scale = 1.0
 	player.play(clip, BLEND_IN_S)
 	clip_started.emit(clip)
 	return true
@@ -115,6 +119,8 @@ func stop_gesture() -> void:
 		return
 	var was := _current
 	_current = ""
+	_hold = false
+	player.speed_scale = 1.0
 	player.play(_idle, BLEND_OUT_S)
 	clip_finished.emit(was)
 
@@ -123,8 +129,20 @@ func current() -> String:
 	return _current
 
 
+## True while a held gesture sits on its last frame.
+func holding() -> bool:
+	return _hold and _current != "" and player.speed_scale == 0.0
+
+
 func _on_finished(clip: String) -> void:
 	if clip != _current:
+		return
+	if _hold:
+		# Freeze on the last frame but keep the player writing the pose every frame, so the additive
+		# layers above always start from the clip pose and never accumulate.
+		player.play(clip, 0.0)
+		player.seek(player.current_animation_length, true)
+		player.speed_scale = 0.0
 		return
 	_current = ""
 	player.play(_idle, BLEND_OUT_S)

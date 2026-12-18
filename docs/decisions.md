@@ -146,6 +146,7 @@ ausgeblendet. Ohne Clips bleibt die alte prozedurale Pose (nichts bricht).
 T-Pose-Hände.
 **Prüfwerkzeug:** `tests/clip_capture.tscn -- <clip|idle> <sek> <n> <zoom>` rendert Bildfolgen mit festem
 30-fps-Takt (Xvfb, OpenGL), daraus MP4.
+**Halten:** `play(clip, true)` friert den letzten Frame ein, bis `stop_gesture()` kommt (Player schreibt weiter jedes Bild, die Zusatzschichten summieren sich nicht auf). Smoke-Test prüft das.
 **Offen:** schwebespezifischer Idle statt Steh-Idle, Vic-typische Gesten (Arme verschränken, Nägel
 betrachten) als Clips statt IK.
 
