@@ -264,11 +264,13 @@ func _pose_body(dt: float) -> void:
 func _float_additives() -> void:
 	if _skel == null:
 		return
+	var fingers_free: bool = not body.fingers_driven()
 	for side in [1.0, -1.0]:
 		var n := "Left" if side > 0.0 else "Right"
 		_rot_add(n + "LowerLeg", Vector3.RIGHT, FLOAT_KNEE_RAD + side * 0.05)
 		_rot_add(n + "Foot", Vector3.RIGHT, FLOAT_FOOT_RAD + side * 0.04)
-		_relax_fingers(n, side)
+		if fingers_free:
+			_relax_fingers(n, side)
 
 
 ## Mixamo clips carry no finger tracks, so the hands would stay flat as in the T-pose ("blades").

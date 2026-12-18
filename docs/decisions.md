@@ -229,3 +229,19 @@ des hellen Saums unter Windows sein (Hypothese neben dem Alpha-Thema aus V-011, 
 **Prüfwerkzeug:** `tests/light_capture.tscn -- <zoom>` rendert alt gegen aktuell nebeneinander.
 **Offen:** Werte sind unter gl_compatibility beurteilt; Forward+/D3D12 rechnet linear mit Tonemapping und
 kann etwas anders aussehen. Beim nächsten ohnehin nötigen Windows-Blick mitprüfen.
+
+## V-016 Eigene Mixamo-Clips und Backwerkzeug (2026-12-18)
+
+**Was:** `tools/retarget_anim.gd` backt ein Mixamo-FBX ("Without Skin", 60 fps) direkt auf Vics Skelett.
+Das FBX wird zur Laufzeit über FBXDocument gelesen, es muss nie ins Projekt (Working Folder reicht).
+Gegenüber Feys Werkzeug: alle 60 Bilder pro Sekunde, Finger werden mit übertragen, und unter den nicht
+animierten Schlüsselbeinen wird die animierte Brust berücksichtigt (Fey nahm dort die Ruhepose, dadurch
+rechnete der Arm die Brustbewegung falsch ein).
+**Geladen (Feyms Mixamo-Konto, 2026-12-18):** 18 Clips. Gebacken unter festen Namen: female_idle (neuer
+Standard-Idle), bashful, cocky, formal_bow, sarcastic_nod, shrug, disappointed, rejected, hand_on_hip und
+hips_over_shoulder (Posen zum Halten), look_around und sad_idle (Stimmungs-Loops), neck_stretch,
+talk_question, talk_side, happy_gesture.
+**Verworfen:** "Flying" (Superhelden-Flug, Körper waagerecht) und "Treading Water" (paddelt). Mixamo hat
+keinen eleganten Schwebe-Idle; das Schweben bleibt Steh-Idle plus additive Beine.
+**Fehlt bei Mixamo:** Arme verschränken, Nägel betrachten. Bleibt bis auf Weiteres IK im Ausdrucks-Teil.
+**Finger:** Wenn der aktive Clip Finger animiert, steht die prozedurale Fingerkrümmung still.
