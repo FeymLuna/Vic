@@ -8,6 +8,7 @@ extends Node3D
 
 const ModelLoader := preload("res://character/model_loader.gd")
 const Overlay := preload("res://core/overlay/overlay_manager.gd")
+const BodyAnimatorScript := preload("res://character/body_animator.gd")
 
 const TARGET_HEIGHT_PX := 320.0   # on-screen height at 100 % scale; tune after first look
 const HOVER_PX := 34.0            # how far her feet float above `pos`
@@ -25,6 +26,9 @@ const LEAN_MAX := 0.18
 const EDGE_MARGIN_PX := 40.0
 const HULL_PAD := 0.07                    # hull padding as a fraction of her height
 const HULL_TOP_PAD := 0.16                # extra above the Head bone (hair buns, ears)
+const FLOAT_KNEE_RAD := 0.18                # weightless knee bend on top of standing clips
+const FLOAT_FOOT_RAD := 0.22
+const FINGER_CURL_RAD := 0.32               # relaxed hand; clips have no finger tracks                # feet point down a little, like the v0.2 demo
 const ARM_DOWN_DEG := 74.0                # T-pose -> relaxed arms (rest-agnostic, global space)
 const BLINK_GAP_S := Vector2(2.5, 6.0)
 const HULL_BONES := ["Head", "Neck", "Hips", "LeftHand", "RightHand", "LeftLowerArm",
@@ -36,6 +40,8 @@ var model_info: Dictionary
 ## Last mood tag from the brain (smug, bored, curious, ...). Seam for body language: stored only,
 ## nothing reacts to it yet; expressions, ears and clips hook in here later.
 var mood := "neutral"
+## Real body clips (Mixamo); falls back to the procedural pose when no clips are synced.
+var body: Node
 
 var _model: Node3D
 var _skel: Skeleton3D
@@ -71,7 +77,12 @@ func _ready() -> void:
 	_model.scale = Vector3.ONE * _model_scale
 	_model.position.y = -float(model_info["feet_y"]) * _model_scale  # feet at the node origin
 	_cache_rest()
-	_idle_pose()
+	body = BodyAnimatorScript.new()
+	body.name = "Body"
+	add_child(body)
+	if _skel:
+		body.setup(_model)
+	_pose_body(0.0)
 	_anchor_springs_in_world()
 	_find_blink()
 
@@ -113,7 +124,7 @@ func _process(dt: float) -> void:
 	_lean = lerpf(_lean, target_lean, 1.0 - exp(-dt * 5.0))
 	rotation.z = _lean + sin(_t * TAU * 0.13) * 0.02
 
-	_idle_pose()
+	_pose_body(dt)
 	_blink(dt)
 
 
@@ -125,6 +136,7 @@ func is_grabbed() -> bool:
 
 func grab() -> void:
 	_grabbed = true
+	body.stop_gesture()
 	_drift_t = -1.0
 	_drift_timer.stop()
 	_grab_offset = pos - Vector2(DisplayServer.mouse_get_position())
@@ -241,6 +253,59 @@ func _rot(bone: String, axis: Vector3, radians: float) -> void:
 		return
 	var space: Quaternion = j[1]
 	_skel.set_bone_pose_rotation(j[0], (space.inverse() * Quaternion(axis, radians) * space * j[2]).normalized())
+
+
+## Body pose for this frame: clips first (if synced), then the floating additives on top; without
+## clips the old procedural T-pose relaxation stands in.
+func _pose_body(dt: float) -> void:
+	if body.available:
+		body.advance(dt)
+		_float_additives()
+	else:
+		_idle_pose()
+
+
+## On top of a clip: Mixamo clips are made for standing, Vic floats. Let the lower legs and feet
+## hang a little (as if weightless) and keep the ear idle. Composed onto the clip's pose.
+func _float_additives() -> void:
+	if _skel == null:
+		return
+	for side in [1.0, -1.0]:
+		var n := "Left" if side > 0.0 else "Right"
+		_rot_add(n + "LowerLeg", Vector3.RIGHT, FLOAT_KNEE_RAD + side * 0.05)
+		_rot_add(n + "Foot", Vector3.RIGHT, FLOAT_FOOT_RAD + side * 0.04)
+		_relax_fingers(n, side)
+		var ear := 0.06 * sin(_t * 2.6 + (0.0 if side > 0.0 else 1.0)) \
+				+ 0.4 * exp(-pow((fmod(_t + (0.0 if side > 0.0 else 2.73), 6.1) - 2.8) / 0.118, 2.0))
+		var suf := "L" if side > 0.0 else "R"
+		_rot("VicEarBase_" + suf, Vector3.BACK, side * ear * 0.31)
+		_rot("VicEarTip_" + suf, Vector3.BACK, side * ear * 0.31 * 0.49)
+
+
+## Mixamo clips carry no finger tracks, so the hands would stay flat as in the T-pose ("blades").
+## A soft, slightly staggered curl (index least, little finger most) reads as a relaxed hand.
+## Axes are in the rest (T-pose) frame: fingers point along +-X, palms face -Y, so a curl is a
+## rotation about Z; the thumb folds about Y toward the palm.
+func _relax_fingers(n: String, side: float) -> void:
+	var breathe := 0.03 * sin(_t * TAU * 0.24)
+	var spread := {"Index": 0.0, "Middle": 0.08, "Ring": 0.16, "Little": 0.24}
+	for f in spread:
+		var base: float = FINGER_CURL_RAD + spread[f] + breathe
+		_rot(n + f + "Proximal", Vector3.BACK, -side * base)
+		_rot(n + f + "Intermediate", Vector3.BACK, -side * base * 1.2)
+		_rot(n + f + "Distal", Vector3.BACK, -side * base * 0.8)
+	_rot(n + "ThumbProximal", Vector3.UP, side * 0.35)
+	_rot(n + "ThumbDistal", Vector3.BACK, -side * 0.25)
+
+
+## Like _rot, but on top of the bone's CURRENT pose (e.g. a clip) instead of its rest.
+func _rot_add(bone: String, axis: Vector3, radians: float) -> void:
+	var j: Array = _rest.get(bone, [])
+	if j.is_empty():
+		return
+	var space: Quaternion = j[1]
+	var cur := _skel.get_bone_pose_rotation(j[0])
+	_skel.set_bone_pose_rotation(j[0], (space.inverse() * Quaternion(axis, radians) * space * cur).normalized())
 
 
 func _idle_pose() -> void:

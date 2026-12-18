@@ -203,3 +203,21 @@ Sekunde, nicht gemessen). Im Replay hätte jede 7. (v2) bis 17. (v1) Antwort ein
 Im Windows-Screenshot hat Vic einen hellen, gezackten Rand. Vermutung: Godot liefert Farbe mit geradem Alpha,
 DWM erwartet vormultipliziertes Alpha; halbtransparente Kantenpixel (MSAA) werden dadurch aufgehellt. Prüfen
 braucht einen kurzen Start unter Windows (A/B: MSAA aus vs. an). Erst wenn Feyms Rechner Luft hat.
+
+## V-014 Körper über echte Mocap-Clips, nicht von Hand (2026-12-18)
+
+**Entschieden (Feym):** Mixamo, Clips außerhalb des Repos. Bei Fey sind handgebaute Gesten gescheitert
+(Fey D-047/D-048); deshalb gilt: **keine Körperanimation als handgesetzte Keyframes oder Ein-Achsen-Posen.**
+**Was:** `character/body_animator.gd`. Ein AnimationPlayer im MANUAL-Modus, von vic.gd jedes Bild zuerst
+weitergeschaltet; danach kommen nur kleine additive Schichten (Beine hängen leicht, entspannte Finger, Ohren),
+danach der Ausdrucks-Layer. Ein Idle-Loop ist immer die Basis, Gesten werden 0,45 s ein- und 0,6 s
+ausgeblendet. Ohne Clips bleibt die alte prozedurale Pose (nichts bricht).
+**Quelle der ersten Clips:** Feys 32 gebackene Mixamo-Clips. Vics Skelett ist knochengleich mit Feys
+(V-007), die Spuren (`GeneralSkeleton:<Bone>`) passen ohne Umbacken. Sie liegen im Working Folder unter
+`anim\`, `tools/sync-model.cmd` kopiert sie nach `character/anim/` (gitignored, das Repo ist öffentlich).
+**Finger:** Mixamo-Clips haben keine Fingerspuren; eine leichte, gestaffelte Krümmung ersetzt die flachen
+T-Pose-Hände.
+**Prüfwerkzeug:** `tests/clip_capture.tscn -- <clip|idle> <sek> <n> <zoom>` rendert Bildfolgen mit festem
+30-fps-Takt (Xvfb, OpenGL), daraus MP4.
+**Offen:** schwebespezifischer Idle statt Steh-Idle, Vic-typische Gesten (Arme verschränken, Nägel
+betrachten) als Clips statt IK.
