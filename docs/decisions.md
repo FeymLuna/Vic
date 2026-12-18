@@ -148,3 +148,15 @@ T-Pose-Hände.
 30-fps-Takt (Xvfb, OpenGL), daraus MP4.
 **Offen:** schwebespezifischer Idle statt Steh-Idle, Vic-typische Gesten (Arme verschränken, Nägel
 betrachten) als Clips statt IK.
+
+## V-015 Licht: ein Key, Ambient, kein Gegenlicht (2026-12-18)
+
+**Befund:** MToon addiert für jedes gerichtete Licht die Schattenfarbe, auch für Licht von hinten. Das alte
+Gegenlicht (cyan, 1,3) machte die Figur flach und blass und hellt die Silhouettenkante auf. Das kann ein Teil
+des hellen Saums unter Windows sein (Hypothese neben dem Alpha-Thema aus V-011, nicht gemessen).
+**Was:** `OverlayManager.LIGHT_RIG`: ein Key von vorn links oben (fbf1f6, 1,45), Ambient lavendel 0,5.
+`apply_light_rig()` tauscht das Rig zur Laufzeit (später z. B. Tag/Nacht).
+**Verworfen:** Fresnel-Rim im MToon-Material. Macht den Satin milchig und zeichnet genau die helle Kante.
+**Prüfwerkzeug:** `tests/light_capture.tscn -- <zoom>` rendert alt gegen aktuell nebeneinander.
+**Offen:** Werte sind unter gl_compatibility beurteilt; Forward+/D3D12 rechnet linear mit Tonemapping und
+kann etwas anders aussehen. Beim nächsten ohnehin nötigen Windows-Blick mitprüfen.
