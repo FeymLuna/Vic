@@ -140,7 +140,7 @@ Einzeldatensätze; Familiarity aus Start und Klicks ersetzt durch freiwillige Zu
 **Beleg:** `tests/life_test.gd` 72/72, `tests/life_sim.gd` 150 Tage je Profil, Smoke-Test PASS.
 **Offen:** Sensoren in VicOS (Leerlauf, Vordergrund, Vollbild, Musik); Anbindung Gehirn und Körper; Live-Gefühl.
 
-## V-013 Wecker 20:45: Profil "wach unter Protest" (Annahme, Feyms Entscheidung offen)
+## V-013 Wecker 20:45: Profil "wach unter Protest" (entschieden, Feym 2026-12-18)
 
 **Was:** Vic bleibt nachtaktiv, das Weckritual um 20:45 bleibt, tagsüber ist sie groggy wach, solange der Nutzer
 da ist, nickt je nach Vertrautheit ein (Stufe 0: 65 % der halben Stunden, Stufe 5: 5 %), Mittagsschlaf 14:00 bis

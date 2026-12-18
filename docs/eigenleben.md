@@ -34,7 +34,7 @@ Kontextblock ohne Beispielsätze. Fällt das LLM aus, lebt sie weiter.
 
 ## Rhythmus-Profile (Wecker 20:45)
 
-`LifeClock.profile`, Standard `protest` (Annahme, V-013):
+`LifeClock.profile`, `protest` (von Feym entschieden 2026-12-18, V-013):
 
 - `protest`: nachtaktiv, tagsüber wach unter Protest solange du da bist, nickt nach Vertrautheit ein, Mittagsschlaf.
 - `literal`: schläft tagsüber.
