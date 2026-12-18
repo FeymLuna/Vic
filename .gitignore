@@ -1,0 +1,34 @@
+# Godot
+.godot/
+*.tmp
+export.cfg
+export_credentials.cfg
+
+# Vic's model lives OUTSIDE git (V-004): tools/sync-model.cmd copies it here from the working folder
+/character/model/*.vrm
+/character/model/*.vrm.import
+/character/model/*.png
+/character/model/*.png.import
+
+# Local toolchain (tools/fetch-godot.ps1)
+/tools/godot/
+
+# VicOS build output (os_bridge/vicos/build.cmd); the .gdextension is activated by the build
+/os_bridge/bin/
+/os_bridge/vicos.gdextension
+/os_bridge/vicos.gdextension.uid
+/os_bridge/vicos/godot-cpp/bin/
+/os_bridge/vicos/godot-cpp/gen/
+*.obj
+*.os
+*.o
+*.lib
+*.exp
+*.pdb
+*.ilk
+.sconsign.dblite
+
+# OS noise
+Thumbs.db
+desktop.ini
+__pycache__/

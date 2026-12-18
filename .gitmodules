@@ -1,0 +1,3 @@
+[submodule "os_bridge/vicos/godot-cpp"]
+	path = os_bridge/vicos/godot-cpp
+	url = https://github.com/godotengine/godot-cpp

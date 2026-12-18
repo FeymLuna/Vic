@@ -1,0 +1,76 @@
+# Entscheidungslog Vic
+
+Format: Was, Warum, Belege, Status. "Annahme" heißt: begründete Vorgabe, von Feym noch nicht bestätigt.
+
+## V-001 Godot 4.4.1-stable gepinnt (Annahme)
+
+**Was:** Engine-Version fest 4.4.1-stable, godot-cpp-Submodul auf Tag `godot-4.4.1-stable` (e4b7c25).
+**Warum:** Vics Modell v0.2 ist mit 4.4.1 und VRM-Plugin 2.0.1 geprüft. Alle Fenster-, Transparenz- und
+Klick-Durchlass-Erkenntnisse aus Fey (D-006, D-007, D-011) sind auf 4.4.1 gemessen. Ein Versionssprung
+würde genau diese Messungen entwerten. Fey D-005: eine andere Editor-Version migriert project.godot und
+den Import-Cache und hat dort das VRM-Rendering kaputt gemacht.
+**Gegenargument:** 4.5/4.6 bringen Verbesserungen. Ein Wechsel ist möglich, dann aber als eigener Schritt
+mit Neumessung der Overlay-Regeln.
+
+## V-002 Forward+ auf D3D12, 2x MSAA, 60 fps Deckel (Annahme)
+
+**Was:** `rendering_device/driver.windows="d3d12"`, Forward+, pro Overlay 2x MSAA, FXAA/TAA aus,
+`Engine.max_fps` höchstens 60.
+**Warum:** Fey D-006: unter Vulkan werden die Overlays auf Windows opak schwarz. Fey D-033: 2x MSAA und
+60 fps reichen für eine langsam schwebende Figur und lassen Platz für das lokale LLM (Gemma 4 12B Q4_K_M
+braucht rund 8 GB VRAM). Bewegung ist zeitbasiert, also sieht 60 fps nicht anders aus als 240.
+**Alternative:** `gl_compatibility` (OpenGL), wie in Chattys Demo. Transparenz dort auf Windows nicht gemessen.
+
+## V-003 Ein Vollmonitor-Overlay pro Bildschirm (Annahme)
+
+**Was:** Pro Monitor ein randloses, transparentes, immer obenauf liegendes, nicht fokussierbares Fenster,
+1 px kleiner als die nutzbare Fläche, alle teilen eine 3D-Welt, 1 Welteinheit = 1 Desktop-Pixel.
+**Warum:** In Fey bewährt; Vic kann ohne Sonderfall über Monitorgrenzen gezogen werden und hängt zur
+Hälfte auf beiden. Der folgende Viewport (kleines Fenster, das ihr folgt) spart GPU, braucht aber
+Fenster-Verschieben pro Frame und Übergänge an Monitorgrenzen; das ist eine spätere Optimierung.
+**Übernommene Regeln aus Fey:** Flags nur beim Erzeugen (#91588); 1 px unter Monitorgröße gegen DWM
+Independent Flip (D-011); Alpha-0-Hintergrund; Unterfenster bekommen explizit die gemeinsame World3D.
+**Monitore mit verschiedener Hz-Zahl:** `Engine.max_fps` folgt der Bildwiederholrate des Monitors, auf
+dem Vic gerade ist; hängt sie über zwei Monitoren, gewinnt der schnellere. Mit dem 60-fps-Deckel greift das
+erst, wenn ein Monitor unter 60 Hz läuft oder der Deckel angehoben wird (Konstante `FPS_CAP`). VSync ist pro
+Fenster an.
+
+## V-004 Das VRM liegt nicht im Repo (Annahme)
+
+**Was:** `character/model/*.vrm` ist in `.gitignore`. `tools/sync-model.cmd` kopiert die aktuelle Datei aus
+`%USERPROFILE%\Cowork\Projects\Vic\` und importiert sie neu. Fehlt das Modell, zeigt die App eine Kapsel.
+**Warum:** Das Modell wird parallel weiterbearbeitet (16,7 MB je Version, Binärdatei), Feyms Regel: was nicht
+ins Repo gehört, liegt im Working Folder. Der Code kennt nur einen Pfad und einen kleinen Vertrag
+(humanoide Knochennamen, optionale Extras), deshalb bricht ein Tausch nichts.
+**Preis:** Cloud-Threads und CI sehen das Modell nicht automatisch; die Tests laufen dann mit Platzhalter.
+Wenn das Modell final ist, kann es per Git LFS doch ins Repo.
+
+## V-005 VicOS: minimale native Brücke
+
+**Was:** C++-GDExtension `VicOS` mit genau vier Funktionen (Klick-Durchlass, Toolwindow-Stil,
+Single-Instance-Mutex, Selbsttest). Zugriff nur über die Fassade `OSBridge` mit Mock.
+**Warum:** Fey D-007: unter D3D12/DWM lassen `mouse_passthrough_polygon`/SetWindowRgn keine Klicks durch,
+nur `WS_EX_TRANSPARENT | WS_EX_LAYERED`. Das geht nicht aus GDScript. Verbotsliste aus Fey gilt weiter
+(keine Hooks, kein SendInput, keine Audio-Aufnahme, kein Netzwerk).
+**Hinweis:** Ein MinGW-Build heißt `libvicos...dll`; `vicos.gdextension.in` erwartet den MSVC-Namen.
+
+## V-006 Klick-Hülle aus dem Skelett
+
+**Was:** Die Fläche, auf der Vic Klicks fängt, ist das Rechteck um die aktuellen Bildschirmpositionen von
+Kopf, Händen, Hüfte und Füßen plus Polster (oben extra für Dutts und Ohren).
+**Warum:** Folgt der Pose, ohne Annahmen über Mesh-Namen. Fey hatte ein festes Körperband und das Skelett
+als offenen Punkt (#15).
+
+## V-007 Modell v0.2: Befund beim Einbinden (nur notiert, nicht umgangen)
+
+Gemessen 2026-12-18 im Container (glTF-JSON und Godot-Import):
+- 88 Knochen, alle humanoiden Pflichtknochen da; Ohrknochen `VicEarBase/Tip_L/R` da.
+- Shapes da: `Fcl_EYE_Close`, `VicSmirkL/R`, `VicBrowUpL/R`, `VicFang`, `VicBlush` (Blush nur binär).
+- Spring Bones: 4 Ketten, 0 Collider.
+- Materialien mit Alpha: BLEND bei EyeIris, EyeHighlight, FaceBrow, FaceEyelash, FaceEyeline (VRoid-Gesicht)
+  und `Rose Cheeks`; MASK (Cutout 0.5) bei Body, FaceMouth, Face, EyeWhite. Alle 14 neuen Vic-Materialien
+  außer `Rose Cheeks` sind OPAQUE.
+- Die 15 neuen Materialien (Index 9 bis 23) haben **keine MToon-Erweiterung**; Godot importiert sie als
+  `StandardMaterial3D` (PBR), das Fey-Gesicht als MToon. Licht wirkt deshalb auf Kleidung und Haare anders
+  als auf das Gesicht.
+- 171k Dreiecke (Fey 44,6k).
