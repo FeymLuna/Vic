@@ -91,3 +91,17 @@ Gemessen:
   bekommt keine Farbe; Blush also über die Ausdrucks-Animation steuern.
 - Shape-Indizes haben sich verschoben; der Code löst Shapes nur über Namen auf.
 - Größe: Hülle 137 x 355 px, praktisch gleich wie v0.2.
+
+## V-009 Modell v0.4 eingebaut (2026-12-18)
+
+Tausch über `tools/sync-model.cmd` (nimmt `Victoria-Vane-v04.vrm` als neueste Datei), kein Code geändert.
+Smoke-Test grün, Render unter Xvfb korrekt, Hülle 138 x 356 px.
+- **Alle 16 Materialien kommen jetzt als MToon an** (15 davon doppelseitig, `mtoon_cull_off`). Licht wirkt auf
+  Kleidung, Haare und Gesicht gleich; der PBR-Bruch aus V-007/V-008 ist weg.
+- Alpha unverändert zu v0.3 (BLEND: Gesichtsteile und `Rose Cheeks`, MASK: Haut, Gesicht, Augenweiß, Iris).
+- 14 Collider (8 Kugeln plus 6 Kapseln an Unterarmen und Beinen), 16 Spring-Ketten, 112 Knochen.
+- Blush: `Rose Cheeks` ist jetzt ein ShaderMaterial. godot-vrm backt den Texturversatz in die Ausdrucks-Animation
+  `VicBlush` (`shader_parameter/_MainTex_ST`). Wenn Vic den Blush später über diese Animation steuert, darf die
+  Kopplung aus Chattys `Victoria.gd` NICHT zusätzlich laufen, sonst wird der Versatz doppelt gesetzt.
+- Lizenz-Metadaten: onlyAuthor, personalNonProfit, allowRedistribution=false, modification=prohibited. Bestätigt
+  V-004: das VRM gehört nicht ins Repo.
