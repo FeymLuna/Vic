@@ -9,6 +9,9 @@ const REQUIRED_BONES := ["Hips", "Spine", "Chest", "Neck", "Head", "LeftUpperArm
 const OPTIONAL_BONES := ["VicEarBase_L", "VicEarTip_L", "VicEarBase_R", "VicEarTip_R"]
 const OPTIONAL_SHAPES := ["Fcl_EYE_Close", "VicSmirkL", "VicSmirkR", "VicBrowUpL", "VicBrowUpR", "VicFang", "VicBlush"]
 
+const VicScript := preload("res://character/vic.gd")
+const OverlayManagerScript := preload("res://core/overlay/overlay_manager.gd")
+
 var _fails := 0
 
 
@@ -17,14 +20,14 @@ func _ready() -> void:
 	add_child(app)
 	for i in 90:
 		await get_tree().process_frame
-	var vic: Vic = app.vic
-	var ov: OverlayManager = app.overlays
+	var vic: Node3D = app.vic
+	var ov: Node = app.overlays
 	_check(ov.overlays.size() >= 1, "at least one overlay")
 	_check(vic != null and vic.is_inside_tree(), "Vic is in the tree")
-	var h := vic.hull()
+	var h: Rect2 = vic.hull()
 	_check(h.has_area(), "hull has area: %s" % h)
-	_check(h.size.y > Vic.TARGET_HEIGHT_PX * 0.8 and h.size.y < Vic.TARGET_HEIGHT_PX * 1.6, "hull height plausible (%.0f px)" % h.size.y)
-	_check(Engine.max_fps > 0 and Engine.max_fps <= OverlayManager.FPS_CAP, "fps paced to monitor (%d)" % Engine.max_fps)
+	_check(h.size.y > VicScript.TARGET_HEIGHT_PX * 0.8 and h.size.y < VicScript.TARGET_HEIGHT_PX * 1.6, "hull height plausible (%.0f px)" % h.size.y)
+	_check(Engine.max_fps > 0 and Engine.max_fps <= OverlayManagerScript.FPS_CAP, "fps paced to monitor (%d)" % Engine.max_fps)
 	_check(vic.current_screen() >= 0, "Vic is on a screen")
 	# Drag contract: grab follows the cursor offset, release keeps her on-screen.
 	vic.grab()

@@ -10,7 +10,6 @@ extends RefCounted
 ## The VRM itself is NOT in git (docs/decisions.md V-004). tools/sync-model.cmd copies the current
 ## version from the working folder to MODEL_PATH and reimports it. If the file is missing the app
 ## still runs with a placeholder, so tests and fresh clones never break.
-class_name ModelLoader
 
 const MODEL_PATH := "res://character/model/Victoria-Vane.vrm"
 

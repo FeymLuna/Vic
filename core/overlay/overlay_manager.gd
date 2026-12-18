@@ -15,7 +15,6 @@ extends Node
 ##   holds Vic while the cursor is over her hull. All hit-testing in Godot coordinates.
 ## - Mixed refresh rates: Engine.max_fps follows the refresh rate of Vic's current monitor
 ##   (capped at FPS_CAP); while she straddles two monitors the faster one wins.
-class_name OverlayManager
 
 signal topology_changed
 

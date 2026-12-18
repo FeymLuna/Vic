@@ -5,7 +5,8 @@ extends Node3D
 ## State lives in desktop pixels (`pos` = the point under her feet, Godot logical coordinates);
 ## the node's 3D position is derived from it (world.y = -pixel.y). This node owns the model's
 ## placement and the procedural idle; later systems (mood, LLM brain, clips) hook in on top.
-class_name Vic
+
+const ModelLoader := preload("res://character/model_loader.gd")
 
 const TARGET_HEIGHT_PX := 320.0   # on-screen height at 100 % scale; tune after first look
 const HOVER_PX := 34.0            # how far her feet float above `pos`
@@ -28,7 +29,7 @@ const BLINK_GAP_S := Vector2(2.5, 6.0)
 const HULL_BONES := ["Head", "Neck", "Hips", "LeftHand", "RightHand", "LeftLowerArm",
 		"RightLowerArm", "LeftFoot", "RightFoot", "LeftToes", "RightToes"]
 
-var overlays: OverlayManager
+var overlays: Node  # core/overlay/overlay_manager.gd
 var pos := Vector2.ZERO
 var model_info: Dictionary
 
@@ -69,7 +70,7 @@ func _ready() -> void:
 	_idle_pose()
 	_find_blink()
 
-	var r := overlays.screen_rect(0)
+	var r: Rect2 = overlays.screen_rect(0)
 	pos = Vector2(r.position.x + r.size.x * 0.72, r.end.y - 120.0)
 	_drift_timer = Timer.new()
 	_drift_timer.one_shot = true
@@ -157,12 +158,12 @@ func hull() -> Rect2:
 
 
 func current_screen() -> int:
-	var s := overlays.screen_at(hull().get_center())
+	var s: int = overlays.screen_at(hull().get_center())
 	return s if s >= 0 else maxi(0, overlays.screen_at(pos))
 
 
 func screens_touched() -> PackedInt32Array:
-	var s := overlays.screens_overlapping(hull())
+	var s: PackedInt32Array = overlays.screens_overlapping(hull())
 	if s.is_empty():
 		s.append(0)
 	return s
@@ -183,7 +184,7 @@ func _start_drift() -> void:
 
 ## Keep her whole body (incl. hover and bob) inside the monitor's usable area.
 func _clamp_to_screen(p: Vector2, screen: int) -> Vector2:
-	var r := overlays.screen_rect(screen)
+	var r: Rect2 = overlays.screen_rect(screen)
 	var half_w := TARGET_HEIGHT_PX * 0.25
 	var top := r.position.y + TARGET_HEIGHT_PX + HOVER_PX + BOB_PX + BOB2_PX + EDGE_MARGIN_PX
 	return Vector2(clampf(p.x, r.position.x + half_w + EDGE_MARGIN_PX, r.end.x - half_w - EDGE_MARGIN_PX),
@@ -192,7 +193,7 @@ func _clamp_to_screen(p: Vector2, screen: int) -> Vector2:
 
 func _on_topology_changed() -> void:
 	if overlays.screen_at(pos) < 0:
-		var r := overlays.screen_rect(0)
+		var r: Rect2 = overlays.screen_rect(0)
 		pos = _clamp_to_screen(r.get_center(), 0)
 
 

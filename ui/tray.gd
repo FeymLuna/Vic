@@ -1,6 +1,5 @@
 extends Node
 ## Tray icon with the only way to quit (the overlays never take focus, so no hotkeys).
-class_name Tray
 
 const ICON_SIZE := 32
 
