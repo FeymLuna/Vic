@@ -43,6 +43,7 @@ func _ready() -> void:
 	_check(ov.screen_rect(vic.current_screen()).has_point(vic.pos), "she stays inside her monitor")
 
 	await _check_springs(vic)
+	_check_hold(vic)
 
 	var info: Dictionary = vic.model_info
 	print("--- model report ---")
@@ -72,6 +73,33 @@ func _ready() -> void:
 	print("materials by kind: ", mats)
 	print("--- %s (%d failure(s)) ---" % ["PASS" if _fails == 0 else "FAIL", _fails])
 	get_tree().quit(1 if _fails > 0 else 0)
+
+
+## A held gesture must stay on its last frame (offended arms stay crossed) and leave on stop_gesture().
+## Skipped when no clips are synced (they live outside the repo).
+func _check_hold(vic: Node3D) -> void:
+	var body: Node = vic.body
+	var clip := "thinking"
+	if not body.has_clip(clip):
+		print("hold check skipped (no clip '%s')" % clip)
+		return
+	body.autonomy = false
+	body.play(clip, true)
+	var sk: Skeleton3D = vic.model_info["skeleton"]
+	var arm := sk.find_bone("RightLowerArm")
+	var len: float = body.player.get_animation(clip).length
+	var t := 0.0
+	while t < len + 1.5:
+		vic._process(1.0 / 30.0)
+		t += 1.0 / 30.0
+	var a := sk.get_bone_pose_rotation(arm)
+	for i in 30:
+		vic._process(1.0 / 30.0)
+	var b := sk.get_bone_pose_rotation(arm)
+	_check(body.current() == clip and body.holding(), "held gesture stays after its end")
+	_check(a.angle_to(b) < 0.01, "held pose is stable (drift %.4f rad)" % a.angle_to(b))
+	body.stop_gesture()
+	_check(body.current() == "" and not body.holding(), "stop_gesture releases the hold")
 
 
 ## Springs must react to motion: jerk her sideways and watch a hair tip in the head's frame.
