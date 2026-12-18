@@ -125,11 +125,93 @@ Explosion zurück, nach 1,5 s unter 1 cm. `tests/motion_capture.tscn` rendert da
 
 Feym fand den Tray-Eintrag nicht. Rechtsklick auf Vic öffnet jetzt dasselbe Menü mit "Vic beenden".
 
+## V-030 Ausdrucks-Controller: Stimmungen als Körpersprache (2026-12-18)
+
+**Was:** `character/expression/` übersetzt benannte Stimmungen in Gesicht, Kopf, Blick, Ohren und zwei
+Gesten. Spezifikation ist der Abschnitt "Verhalten und Körpersprache" der Charakterbibel.
+- `mood_library.gd`: das Vokabular als Daten. 13 Stimmungen (composed, bored, skeptical, curious, scheming,
+  embarrassed, offended, fond, smug, delighted, wistful, annoyed, sleepy) und 18 kurze Reaktionen.
+- `expression_controller.gd`: drei Schichten. (1) Stimmung: jeder Kanal folgt einer kritisch gedämpften Feder
+  (exakter Schritt, bildratenunabhängig, kein Überschwingen) mit eigener Verzögerung und Anstiegszeit; so
+  kommt das einseitige Grinsen zuerst und der Fangzahn 0,9 s später. (2) Reaktionen: Keyframes, die auf die
+  Stimmung addiert werden; Stimmungen planen eigene "Beats" (gelangweilt: Fingernägel betrachten, beleidigt:
+  kurz zurückspähen), damit eine Stimmung ein Verhalten ist und kein Standbild. (3) Unwillkürlich: Blinzeln
+  (auch doppelt, beim Stimmungswechsel), Sakkaden, eine langsame Kopfdrift, Ohrzucken.
+- **Ohren sind ehrlich:** Sie folgen `felt`, nicht der gezeigten Stimmung. `set_mood("offended", 1, "fond")`
+  zeigt Arme verschränkt und weggedreht, die Ohren stehen trotzdem auf. Ohne Maske verraten die Ohren die
+  Wahrheit hinter der Pose (beleidigt: Gesicht hochmütig, Ohren hängen = gekränkt).
+- `face_rig.gd`: löst alles über Namen auf (VRM-Ausdrücke aus den Ausdrucks-Animationen, rohe Blendshapes),
+  fehlende Kanäle werden übersprungen. `body_rig.gd`: Kopf/Wirbelsäule/Augen/Ohren relativ zur Ruhepose um
+  Achsen im Elternraum; Arme per analytischer Zwei-Knochen-IK mit Zielen im Brustraum (dreht sich mit).
+- Schnittstelle fürs Gehirn: `apply_brain({"mood", "intensity", "felt", "react"})`, nur Namen aus der
+  Bibliothek, Unbekanntes wird abgelehnt und gemeldet. Flags `stay_near` / `seek_near` für später (Drift).
+- Gezeichnet wird nach vic.gd (Kindknoten), vic.gd macht nur noch Arme/Beine/Atmung, Ohren und Blinzeln
+  sind umgezogen.
+
+**Befund Blush (gemessen):** godot-vrm baut die Ausdrucks-Animationen, solange die Materialien noch
+StandardMaterial3D sind, und wandelt sie erst danach in MToon. Die Spur von `VicBlush` zielt deshalb auf
+`uv1_offset`/`uv1_scale`, die das MToon-ShaderMaterial nicht hat: über den AnimationPlayer abgespielt bliebe
+die Röte unsichtbar. Das widerspricht der Notiz in V-009 (`_MainTex_ST`), die so nicht gemessen war.
+`FaceRig` liest die Spur und schreibt den Versatz nach `shader_parameter/_MainTex_ST`, gewichtet und genau
+einmal. Die Textur von "Rose Cheeks" ist eine Alpha-Rampe (256 x 128, Alpha 0 bis 129 von links nach rechts),
+der Versatz 191/256 mal Gewicht wählt also die Stärke: stufenlos. Chattys `Victoria.gd`-Kopplung darf
+weiterhin NICHT zusätzlich laufen. Beleg: `tests/expression_test.tscn` ("embarrassed: blush offset 0.634").
+
+**Grenzen (ehrlich):**
+- Die Stirnfransen verdecken die Brauen fast ganz. `VicBrowUp*` ist kaum sichtbar; "skeptisch" trägt deshalb
+  zusätzlich ein einseitig engeres Auge.
+- Arme verschränken und Fingernägel betrachten sind prozedural (IK). Für Fey hatte Feym prozedurale Gesten als
+  unnatürlich verworfen (Fey D-048). Sobald es echte Clips gibt, ersetzen sie die Gesten; die Kanäle
+  `arms_cross`/`nails` bleiben als Gewicht für die Clip-Mischung.
+- Geprüft nur im Container (gl_compatibility unter Xvfb), nicht unter D3D12 auf Windows.
+
+**Werkzeug:** `tests/expression_capture.tscn` rendert jede Stimmung als Bildfolge (Körper und Gesicht
+nebeneinander, 30 fps, deterministisch), `tools/expression_sheets.py` macht daraus beschriftete Streifen und MP4.
+
 ## Offen: heller Saum an der Silhouette (Hypothese, nicht getestet)
 
 Im Windows-Screenshot hat Vic einen hellen, gezackten Rand. Vermutung: Godot liefert Farbe mit geradem Alpha,
 DWM erwartet vormultipliziertes Alpha; halbtransparente Kantenpixel (MSAA) werden dadurch aufgehellt. Prüfen
 braucht einen kurzen Start unter Windows (A/B: MSAA aus vs. an). Erst wenn Feyms Rechner Luft hat.
+
+## V-031 Silhouette statt Gesicht, Anbindung an die Körper-Clips (2026-12-18)
+
+**Befund (gemessen):** In echter Desktop-Größe (Figur ~320 px, Gesicht ~40 px) sahen composed, smug,
+scheming, skeptical, curious, fond und embarrassed praktisch gleich aus; nur "offended" (Arme, Drehung) war
+erkennbar. Gesichtswerte allein reichen nicht. `tests/expression_capture.tscn -- --desktop` rendert seither
+jede Stimmung 1:1 aus der Overlay-Ansicht nebeneinander, das ist die Prüfung.
+**Was:** Jede Stimmung hat jetzt eine eigene Silhouette: Haltungskanäle `slouch` (Rücken rund / Brust raus) und
+`shoulders_up`, dazu Armgesten (smug: Hand an der Hüfte, zurückgelehnt, Kinn hoch; scheming: Hände vor der
+Brust, vorgebeugt, Blick von unten; skeptical: Hand am Kinn, Kopf zurück und schief, ein Auge enger, weil die
+Stirnfransen die Braue verdecken; embarrassed: Hände unten zusammen, Schultern hoch; fond: Hände hinter dem
+Rücken; delighted: Hände unter dem Kinn; annoyed: beide Hände an den Hüften). Gesichtswerte kräftiger.
+**Körper-Clips (V-014, body_animator.gd):** Reihenfolge pro Frame: Clip-Pose, dann vic.gds Schwebe-Additive,
+dann der Ausdruck. `body_rig.gd` komponiert deshalb auf die Pose der Schichten darunter statt auf die
+Ruhepose; hält ein Knochen noch genau den eigenen Wert vom letzten Frame, hat ihn niemand darunter gesetzt,
+dann gilt die Basis vom letzten Frame (sonst würde sich der Versatz aufstapeln). Gestenkanäle lösen
+`body.play(clip)` aus, sobald der Animator einen passenden Clip hat (`GESTURE_CLIPS`, Kandidatennamen, erster
+vorhandener gewinnt), sonst bleibt der IK-Platzhalter. Die Eigen-Beats des Animators laufen nur in der
+Ruhestimmung. Das Ohr-Idle aus vic.gd ist raus, die Ohren gehören dem Ausdruck.
+Gesten aus Stimmungen laufen gehalten (`play(clip, true)`, letzter Frame bleibt bis `stop_gesture()`); wird sie
+gegriffen und der Clip dadurch gestoppt, spielt der Ausdruck ihn erneut, solange die Stimmung ihn will.
+Reaktionen mit passendem Mocap-Clip aus Feys Satz (`REACTION_CLIPS`: startle -> surprised, scoff ->
+dismissing_gesture, sigh -> relieved_sigh, laugh -> laughing, yawn, head_shake, nod, clap, blow_kiss, wave)
+spielen den Clip einmal, aber nie über eine gehaltene Geste. Neue Clips `arms_crossed`, `look_at_nails` sind
+bereits eingetragen; chin -> `thinking`.
+
+## V-032 Ausdruck auf Vics eigene Mixamo-Clips abgestimmt (2026-12-18)
+
+- **Was:** Mixamo hat weder Arme-verschränken noch Nägel-betrachten (Katalog durchsucht, V-016). Diese
+  beiden Gesten bleiben IK-Platzhalter. Neu: `MOOD_CLIPS` im Controller, ein Ganzkörper-Clip pro Stimmung,
+  solange keine Gesten-Clip den Körper hat: beleidigt `hips_over_shoulder` (gehalten, die IK-Arme bleiben
+  verschränkt darüber), wehmütig `sad_idle`, neugierig `look_around` (beide loopen). Neue Reaktionen mit
+  Clip: shrug, sarcastic_nod, cocky, bashful, disappointed (sonst rejected), bow (formal_bow),
+  neck_stretch; als Beats in skeptisch, verlegen, selbstgefällig, genervt, gelangweilt.
+- **Warum:** Die Silhouette trägt die Stimmung in Desktop-Größe (V-031); echte Mocap-Körper schlagen IK.
+- **Regeln:** Ein laufender Reaktions-Clip wird nicht von einem Stimmungs-Clip abgeschnitten, der wartet,
+  bis der Körper wieder im Idle ist. Hält ein Gesten- oder Stimmungs-Clip den Körper, spielen Reaktionen
+  nur Gesicht und Ohren (ein Schmollen wird nie unterbrochen). Fehlt ein Clip, bleibt alles prozedural.
+- **Ungetestet:** die neuen Clips liegen nicht im Container, also kein Render. Nur Logik im Test (Fake-Animator).
 
 ## V-014 Körper über echte Mocap-Clips, nicht von Hand (2026-12-18)
 

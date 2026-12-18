@@ -26,6 +26,11 @@ Eigenes Projekt. Muster aus FeymLuna/Fey dürfen übernommen werden, Code wird n
 - **Welt in Metern** (`OverlayManager.PX_PER_M`, px_to_world/world_to_px), sonst stimmt die Federphysik nicht (V-010).
 - `character/vic.gd`: Figur. Zustand in Desktop-Pixeln (`pos` = Punkt unter den Füßen). Schweben, Drift,
   Greifen/Ziehen, Klick-Hülle aus dem Skelett (V-006), Federn mit weltfestem Zentrum (V-010).
+- `character/expression/`: Ausdrucks-Controller (V-030). Stimmungen/Reaktionen als Daten in
+  `mood_library.gd`, drei Schichten, Ohren folgen `felt` (ehrlich), Gehirn-Schnittstelle `apply_brain`.
+  Blush nur über `FaceRig` (godot-vrm-Spur zielt auf eine MToon-fremde Eigenschaft), nie zusätzlich koppeln.
+  Ohren und Blinzeln gehören dem Controller, nicht vic.gd. Komponiert auf die Clip-Pose (V-031), Gesten lösen
+  Body-Clips aus (`GESTURE_CLIPS`), Stimmungen eigene Ganzkörper-Clips (`MOOD_CLIPS`, V-032), sonst IK-Platzhalter. Lesbarkeit immer in Desktop-Größe prüfen (`--desktop`).
 - `character/model_loader.gd`: lädt `res://character/model/Victoria-Vane.vrm`, misst Größe, Platzhalter
   wenn es fehlt. Das VRM ist **nicht** in git (V-004), `tools/sync-model.cmd` holt es.
 - `os_bridge/os_bridge.gd` (Autoload `OSBridge`): einzige Stelle für Win32, Mock ohne DLL.
@@ -41,7 +46,8 @@ Eigenes Projekt. Muster aus FeymLuna/Fey dürfen übernommen werden, Code wird n
 - Godot: `tools\fetch-godot.ps1` lädt 4.4.1 nach `tools\godot\`. Editor nur über `tools\open-editor.cmd`,
   Start über `tools\run-vic.cmd` (erzwingt D3D12).
 - Import auf Windows mit GPU (`--import` ohne `--headless`), headless zerlegt Texturen (Dummy-Renderer).
-- Cloud-Container: Linux-Godot 4.4.1 headless für `tests/smoke_test.tscn`; Sichtprüfung mit
+- Cloud-Container: Linux-Godot 4.4.1 headless für `tests/smoke_test.tscn` und `tests/expression_test.tscn`;
+  Stimmungs-Renders mit `--fixed-fps 30 res://tests/expression_capture.tscn -- --out=DIR` (Xvfb, s. Kopf der Datei); Sichtprüfung mit
   `xvfb-run ... --rendering-method gl_compatibility res://tests/preview_capture.tscn`. VicOS lässt sich dort mit
   MinGW kompilieren (`scons platform=windows use_mingw=yes`), nur als Compile-Check.
 

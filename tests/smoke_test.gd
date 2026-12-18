@@ -34,6 +34,7 @@ func _ready() -> void:
 	_check(h.size.y > VicScript.TARGET_HEIGHT_PX * 0.8 and h.size.y < VicScript.TARGET_HEIGHT_PX * 1.6, "hull height plausible (%.0f px)" % h.size.y)
 	_check(Engine.max_fps > 0 and Engine.max_fps <= OverlayManagerScript.FPS_CAP, "fps paced to monitor (%d)" % Engine.max_fps)
 	_check(vic.current_screen() >= 0, "Vic is on a screen")
+	_check(vic.expression != null and vic.expression.current_mood() != "", "expression controller runs (mood %s)" % (vic.expression.current_mood() if vic.expression else "-"))
 	# Drag contract: grab follows the cursor offset, release keeps her on-screen.
 	vic.grab()
 	_check(vic.is_grabbed(), "grab works")

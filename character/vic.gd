@@ -8,6 +8,7 @@ extends Node3D
 
 const ModelLoader := preload("res://character/model_loader.gd")
 const Overlay := preload("res://core/overlay/overlay_manager.gd")
+const ExpressionScript := preload("res://character/expression/expression_controller.gd")
 const BodyAnimatorScript := preload("res://character/body_animator.gd")
 
 const TARGET_HEIGHT_PX := 320.0   # on-screen height at 100 % scale; tune after first look
@@ -30,13 +31,14 @@ const FLOAT_KNEE_RAD := 0.18                # weightless knee bend on top of sta
 const FLOAT_FOOT_RAD := 0.22
 const FINGER_CURL_RAD := 0.32               # relaxed hand; clips have no finger tracks                # feet point down a little, like the v0.2 demo
 const ARM_DOWN_DEG := 74.0                # T-pose -> relaxed arms (rest-agnostic, global space)
-const BLINK_GAP_S := Vector2(2.5, 6.0)
 const HULL_BONES := ["Head", "Neck", "Hips", "LeftHand", "RightHand", "LeftLowerArm",
 		"RightLowerArm", "LeftFoot", "RightFoot", "LeftToes", "RightToes"]
 
 var overlays: Node  # core/overlay/overlay_manager.gd
 var pos := Vector2.ZERO
 var model_info: Dictionary
+## Face, head, ears, gaze, gestures (character/expression/). The brain talks to this.
+var expression: Node
 ## Real body clips (Mixamo); falls back to the procedural pose when no clips are synced.
 var body: Node
 
@@ -53,10 +55,6 @@ var _drift_len := 0.0
 var _vel := Vector2.ZERO
 var _lean := 0.0
 var _rest := {}          # bone name -> [index, parent global rest rot, local rest rot]
-var _blink_mesh: MeshInstance3D
-var _blink_idx := -1
-var _blink_t := 0.0
-var _next_blink := 3.0
 var _drift_timer: Timer
 var _hull := Rect2()
 var _hull_frame := -1
@@ -81,7 +79,11 @@ func _ready() -> void:
 		body.setup(_model)
 	_pose_body(0.0)
 	_anchor_springs_in_world()
-	_find_blink()
+	expression = ExpressionScript.new()
+	expression.name = "Expression"
+	add_child(expression)  # a child: processes after this node, so it layers on the idle pose
+	expression.setup(_model, _skel)
+	expression.bind_body_animator(body)  # gesture channels trigger clips when the clip exists
 
 	var r: Rect2 = overlays.screen_rect(0)
 	pos = Vector2(r.position.x + r.size.x * 0.72, r.end.y - 120.0)
@@ -122,7 +124,6 @@ func _process(dt: float) -> void:
 	rotation.z = _lean + sin(_t * TAU * 0.13) * 0.02
 
 	_pose_body(dt)
-	_blink(dt)
 
 
 # ------------------------------------------------------------------ overlay contract
@@ -259,7 +260,7 @@ func _pose_body(dt: float) -> void:
 
 
 ## On top of a clip: Mixamo clips are made for standing, Vic floats. Let the lower legs and feet
-## hang a little (as if weightless) and keep the ear idle. Composed onto the clip's pose.
+## hang a little (as if weightless). Composed onto the clip's pose. Ears belong to the expression layer.
 func _float_additives() -> void:
 	if _skel == null:
 		return
@@ -270,11 +271,6 @@ func _float_additives() -> void:
 		_rot_add(n + "Foot", Vector3.RIGHT, FLOAT_FOOT_RAD + side * 0.04)
 		if fingers_free:
 			_relax_fingers(n, side)
-		var ear := 0.06 * sin(_t * 2.6 + (0.0 if side > 0.0 else 1.0)) \
-				+ 0.4 * exp(-pow((fmod(_t + (0.0 if side > 0.0 else 2.73), 6.1) - 2.8) / 0.118, 2.0))
-		var suf := "L" if side > 0.0 else "R"
-		_rot("VicEarBase_" + suf, Vector3.BACK, side * ear * 0.31)
-		_rot("VicEarTip_" + suf, Vector3.BACK, side * ear * 0.31 * 0.49)
 
 
 ## Mixamo clips carry no finger tracks, so the hands would stay flat as in the T-pose ("blades").
@@ -313,33 +309,4 @@ func _idle_pose() -> void:
 		_rot(n + "LowerArm", Vector3.RIGHT, -0.21)
 		_rot(n + "LowerLeg", Vector3.RIGHT, 0.12 + side * 0.06)
 		_rot(n + "Foot", Vector3.RIGHT, 0.16 + side * 0.05)
-		# Optional bat ears: a slow living twitch. Skipped if the model has no such bones.
-		var ear := 0.06 * sin(_t * 2.6 + (0.0 if side > 0.0 else 1.0)) \
-				+ 0.4 * exp(-pow((fmod(_t + (0.0 if side > 0.0 else 2.73), 6.1) - 2.8) / 0.118, 2.0))
-		var a := ear * 0.31
-		var suf := "L" if side > 0.0 else "R"
-		_rot("VicEarBase_" + suf, Vector3.BACK, side * a)
-		_rot("VicEarTip_" + suf, Vector3.BACK, side * a * 0.49)
 	_rot("Chest", Vector3.RIGHT, -0.015 * breathe)
-
-
-func _find_blink() -> void:
-	for mi: MeshInstance3D in model_info["meshes"]:
-		var idx := mi.find_blend_shape_by_name("Fcl_EYE_Close")
-		if idx >= 0:
-			_blink_mesh = mi
-			_blink_idx = idx
-			return
-
-
-func _blink(dt: float) -> void:
-	if _blink_mesh == null:
-		return
-	_blink_t += dt
-	if _blink_t < _next_blink:
-		return
-	var k := (_blink_t - _next_blink) / 0.16  # 160 ms blink
-	_blink_mesh.set_blend_shape_value(_blink_idx, sin(clampf(k, 0.0, 1.0) * PI))
-	if k >= 1.0:
-		_blink_t = 0.0
-		_next_blink = randf_range(BLINK_GAP_S.x, BLINK_GAP_S.y)
