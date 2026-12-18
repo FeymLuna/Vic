@@ -169,9 +169,9 @@ var available := true
 var autonomy := true
 var played := []
 var _cur := ""
-func has_clip(c): return c in ["arms_crossed", "thinking"]
-func play(c):
-	played.append(c)
+func has_clip(c): return c in ["arms_crossed", "thinking", "surprised"]
+func play(c, hold := false):
+	played.append(c + (":hold" if hold else ""))
 	_cur = c
 	return true
 func stop_gesture():
@@ -197,10 +197,14 @@ func _check_clip_slot(ex: Node, _sk: Skeleton3D) -> void:
 	_check(anim.autonomy, "resting mood: the animator's own idle beats may run")
 	ex.set_mood("offended")
 	_step(ex, 1.5)
-	_check(anim.played == ["arms_crossed"] and not anim.autonomy, "offended plays the crossed-arms clip once (%s), autonomy off" % [anim.played])
+	_check(anim.played == ["arms_crossed:hold"] and not anim.autonomy, "offended plays the crossed-arms clip once, held (%s), autonomy off" % [anim.played])
+	ex.react("startle")
+	_check(anim.played.size() == 1, "a reaction clip never interrupts a held gesture")
 	ex.set_mood("composed")
 	_step(ex, 1.5)
 	_check(anim.played.back() == "stop", "leaving the mood stops the clip (%s)" % [anim.played])
+	ex.react("startle")
+	_check(anim.played.back() == "surprised", "startle plays the 'surprised' clip once when the body is free")
 	ex.bind_body_animator(null)
 	anim.queue_free()
 

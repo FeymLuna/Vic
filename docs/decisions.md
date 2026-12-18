@@ -192,9 +192,12 @@ dann gilt die Basis vom letzten Frame (sonst würde sich der Versatz aufstapeln)
 `body.play(clip)` aus, sobald der Animator einen passenden Clip hat (`GESTURE_CLIPS`, Kandidatennamen, erster
 vorhandener gewinnt), sonst bleibt der IK-Platzhalter. Die Eigen-Beats des Animators laufen nur in der
 Ruhestimmung. Das Ohr-Idle aus vic.gd ist raus, die Ohren gehören dem Ausdruck.
-**Offen:** Die Gesten-Clips sind Einmal-Clips und blenden nach dem Ende zurück ins Idle. Für Stimmungen, die
-eine Geste halten (beleidigt: Arme bleiben verschränkt), braucht der Animator ein Halten am letzten Frame bis
-`stop_gesture()`. Bis dahin hält nur der IK-Platzhalter.
+Gesten aus Stimmungen laufen gehalten (`play(clip, true)`, letzter Frame bleibt bis `stop_gesture()`); wird sie
+gegriffen und der Clip dadurch gestoppt, spielt der Ausdruck ihn erneut, solange die Stimmung ihn will.
+Reaktionen mit passendem Mocap-Clip aus Feys Satz (`REACTION_CLIPS`: startle -> surprised, scoff ->
+dismissing_gesture, sigh -> relieved_sigh, laugh -> laughing, yawn, head_shake, nod, clap, blow_kiss, wave)
+spielen den Clip einmal, aber nie über eine gehaltene Geste. Neue Clips `arms_crossed`, `look_at_nails` sind
+bereits eingetragen; chin -> `thinking`.
 
 ## V-014 Körper über echte Mocap-Clips, nicht von Hand (2026-12-18)
 

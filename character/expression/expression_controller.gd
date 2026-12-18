@@ -24,18 +24,36 @@ const BodyRig := preload("res://character/expression/body_rig.gd")
 const Lib := preload("res://character/expression/mood_library.gd")
 
 ## When the body animator (character/body_animator.gd) has a clip for a gesture, the gesture channel
-## TRIGGERS that clip instead of the procedural IK placeholder. Candidate clip names in order; the
-## first one the animator has wins. Edit freely once the real clip names are known.
+## plays that clip HELD (last frame kept until the mood lets go) instead of the procedural IK
+## placeholder. Candidate clip names in order (file names in character/anim/ without .res); the first
+## one the animator has wins. Only held poses belong here; one-shot motions go to REACTION_CLIPS.
 const GESTURE_CLIPS := {
-	"arms_cross": ["arms_crossed", "crossed_arms", "standing_arms_crossed"],
-	"nails": ["look_at_nails", "checking_nails", "inspect_nails"],
-	"chin": ["thinking", "hand_on_chin"],
+	"arms_cross": ["arms_crossed"],
+	"nails": ["look_at_nails"],
+	"chin": ["thinking"],
 	"hand_hip": ["hand_on_hip"],
-	"akimbo": ["hands_on_hips", "annoyed_hands_on_hips"],
-	"steeple": ["rubbing_hands", "plotting"],
-	"clasp_front": ["shy", "nervous"],
+	"akimbo": ["hands_on_hips"],
+	"steeple": ["rubbing_hands"],
+	"clasp_front": ["hands_clasped_front"],
 	"clasp_back": ["hands_behind_back"],
-	"clasp_chin": ["excited", "clapping"],
+	"clasp_chin": ["hands_under_chin"],
+}
+## Reactions that have a fitting mocap clip (Fey's Mixamo set, picked against the character bible):
+## the face/ear keys still play, the body clip plays once on top. Skipped while a held gesture owns
+## the body, so a sulk is never interrupted by a cheer.
+const REACTION_CLIPS := {
+	"startle": ["surprised"],
+	"scoff": ["dismissing_gesture"],
+	"sigh": ["relieved_sigh"],
+	"glance_and_away": ["look_away_gesture"],
+	"head_shake": ["shaking_head_no"],
+	"nod": ["head_nod_yes"],
+	"laugh": ["laughing"],
+	"yawn": ["yawn"],
+	"bored_shift": ["bored"],
+	"clap": ["clapping"],
+	"blow_kiss": ["blow_a_kiss"],
+	"wave": ["waving", "standing_greeting"],
 }
 const CLIP_ON := 0.5        # a gesture weight above this starts its clip, below it stops it
 const POSTURE_CHANNELS := ["head_yaw", "head_pitch", "head_tilt", "body_yaw", "body_lean", "slouch",
@@ -170,6 +188,10 @@ func react(name: String, strength := 1.0) -> bool:
 		push_warning("[Expression] unknown reaction %s" % name)
 		return false
 	_reactions.append({"keys": Lib.REACTIONS[name], "t": 0.0, "k": clampf(strength, 0.0, 1.5), "name": name})
+	if _animator != null and _clip_playing == "" and strength >= 0.5:
+		for c: String in REACTION_CLIPS.get(name, []):
+			if _animator.play(c, false):
+				break
 	return true
 
 
@@ -228,13 +250,15 @@ func _drive_clips(out: Dictionary) -> void:
 			best_w = w
 	var want: String = _gesture_clip.get(best, "")
 	if want != "" and want != _clip_playing:
-		# one-shot clips fade back to the idle on their own; it is not replayed while the mood holds
-		if _animator.play(want):
+		# held: the clip keeps its last frame until the mood lets go
+		if _animator.play(want, true):
 			_clip_playing = want
 	elif want == "" and _clip_playing != "":
 		if _animator.current() == _clip_playing:
 			_animator.stop_gesture()
 		_clip_playing = ""
+	elif _clip_playing != "" and _animator.current() != _clip_playing:
+		_clip_playing = ""  # stopped from outside (she was grabbed): replay once the mood still wants it
 
 
 ## Mood beats (self-scheduled reactions) on/off. Off only for side-by-side comparisons in tests.

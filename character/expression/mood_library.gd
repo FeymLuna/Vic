@@ -41,7 +41,8 @@ const MOODS := {
 				"head_yaw": -0.1, "head_pitch": -0.03, "gaze_x": -0.3, "gaze_y": -0.2},
 		"ears": {"ear_up": -0.45, "ear_back": 0.15, "twitch": 0.1},
 		"blink": 0.6,
-		"beats": [{"every": [4.0, 9.0], "react": "inspect_nails"}, {"every": [11.0, 22.0], "react": "sigh"}],
+		"beats": [{"every": [4.0, 9.0], "react": "inspect_nails"}, {"every": [11.0, 22.0], "react": "sigh"},
+				{"every": [25.0, 50.0], "react": "yawn"}, {"every": [18.0, 35.0], "react": "bored_shift"}],
 	},
 	# "hebt eine Augenbraue, wenn sie jemanden für besonders einfältig hält"
 	"skeptical": {
@@ -53,7 +54,7 @@ const MOODS := {
 				"head_tilt": [-0.2, 0.15, 0.6], "head_yaw": [-0.16, 0.1, 0.6], "gaze_x": [0.6, 0.1, 0.4], "body_lean": [-0.07, 0.1, 0.8]},
 		"ears": {"ear_up": 0.05, "ear_back": 0.2, "twitch": 0.2},
 		"blink": 0.7,
-		"beats": [{"every": [6.0, 12.0], "react": "brow_twitch"}],
+		"beats": [{"every": [6.0, 12.0], "react": "brow_twitch"}, {"every": [14.0, 28.0], "react": "head_shake"}],
 	},
 	# "legt den Kopf leicht schief und richtet ihre Öhrchen auf"
 	"curious": {
@@ -124,7 +125,7 @@ const MOODS := {
 				"head_tilt": 0.16, "head_pitch": 0.05, "body_lean": 0.04},
 		"ears": {"ear_up": 1.1, "ear_back": -0.4, "twitch": 0.9},
 		"blink": 1.0,
-		"beats": [{"every": [2.0, 4.0], "react": "ear_wiggle"}],
+		"beats": [{"every": [2.0, 4.0], "react": "ear_wiggle"}, {"every": [6.0, 14.0], "react": "laugh"}],
 	},
 	# the quiet castle moment; she never holds it long ("...whatever. I'm starving.")
 	"wistful": {
@@ -180,6 +181,15 @@ const REACTIONS := {
 	"inspect_nails": [[0.0, {}], [0.7, {"nails": 1.0, "gaze_x": -0.5, "gaze_y": -0.55, "head_tilt": 0.06, "head_yaw": -0.18, "head_pitch": -0.12}],
 			[3.2, {"nails": 1.0, "gaze_x": -0.45, "gaze_y": -0.6, "head_tilt": 0.09, "head_yaw": -0.2, "head_pitch": -0.13}],
 			[4.2, {}]],
+	# body-clip reactions (REACTION_CLIPS): small face keys, the clip carries the body
+	"head_shake": [[0.0, {}], [0.2, {"Fcl_EYE_Close": 0.25, "VicSmirkL": 0.2}], [1.2, {"Fcl_EYE_Close": 0.2}], [1.6, {}]],
+	"nod": [[0.0, {}], [0.2, {"relaxed": 0.3}], [1.0, {"relaxed": 0.25}], [1.4, {}]],
+	"laugh": [[0.0, {}], [0.15, {"happy": 0.9, "VicFang": 0.5, "ear_up": 0.8}], [1.8, {"happy": 0.8, "VicFang": 0.4, "ear_up": 0.6}], [2.4, {}]],
+	"yawn": [[0.0, {}], [0.4, {"Fcl_MTH_O": 0.9, "Fcl_EYE_Close": 0.8, "VicFang": 0.6, "ear_up": -0.4}], [2.0, {"Fcl_MTH_O": 0.8, "Fcl_EYE_Close": 0.85, "VicFang": 0.5}], [2.6, {}]],
+	"bored_shift": [[0.0, {}], [0.5, {"Fcl_EYE_Close": 0.45, "ear_up": -0.2}], [2.5, {"Fcl_EYE_Close": 0.4}], [3.0, {}]],
+	"clap": [[0.0, {}], [0.15, {"happy": 0.8, "ear_up": 0.8}], [1.5, {"happy": 0.7}], [2.0, {}]],
+	"blow_kiss": [[0.0, {}], [0.3, {"Fcl_MTH_U": 0.7, "blinkLeft": 1.0, "VicBlush": 0.25}], [1.2, {"Fcl_MTH_U": 0.5, "VicBlush": 0.25}], [1.8, {}]],
+	"wave": [[0.0, {}], [0.2, {"relaxed": 0.4, "VicSmirkL": 0.3}], [1.5, {"relaxed": 0.35}], [2.0, {}]],
 	"nod_off": [[0.0, {}], [1.2, {"Fcl_EYE_Close": 0.4, "head_pitch": -0.14, "ear_up": -0.2}], [1.5, {"Fcl_EYE_Close": 0.1, "head_pitch": 0.02, "ear_up": 0.3}], [2.2, {}]],
 }
 
