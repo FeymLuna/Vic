@@ -169,9 +169,15 @@ ist offen.
 
 **Befund aus dem Gehirn-Test:** Gemma kopiert Beispielsätze wörtlich ("The room was just unusually quiet" in 3
 von 4 langen Läufen, "I'm not going anywhere" mehrfach) und greift zu Krückenwörtern ("I suppose" 24 von 117).
-**Was, in vier Schichten** (`core/brain/repetition_guard.gd`, Daten in `character/persona/voice_lines.json`):
-1. Prompt v3: v2 ohne wörtliche Zitate in den Regeln; statt des festen Beispielblocks pro Sitzung 3 zufällige
-   Zeilen, ausdrücklich als "schon verbraucht" markiert.
+**Stand 2026-12-18, Feym:** Standard ist **Beobachten** (`guard_mode="observe"` in `brain.cfg`). Begründung von
+Feym: er hat noch nie mit Vic gesprochen und kann nicht beurteilen, was nervt; vorab wird kein Satz gesperrt, auch
+"You're late." nicht. Im Beobachtungsmodus prüft die Sperre jeden Satz und zählt Kopien und Krückenwörter
+(`user://logs/brain.jsonl`: `guard_hits`, `crutch`), blockiert aber nichts, drückt keine Wörter und lässt DRY aus.
+Der Prompt ist wieder Feyms brain-test v2, unverändert. `guard_mode="block"` schaltet alles unten ein, wenn echte
+Gespräche zeigen, dass es nötig ist; `off` schaltet die Sperre ganz ab. Das Gedankenstrich-Verbot ist keine
+Sperre im Sinne dieses Eintrags und bleibt immer an.
+**Was der Blockiermodus tut** (`core/brain/repetition_guard.gd`, Daten in `character/persona/voice_lines.json`):
+1. (Verworfen: Prompt v3 mit "verbrauchten" Beispielen. Zurück auf v2.)
 2. Vor dem Sampling: DRY-Sampler über den ganzen Kontext (bestraft lange Token-Folgen, die schon im Kontext stehen,
    Prompt eingeschlossen), plus negativer Logit-Bias auf Krückenwörter, die sie in den letzten 4 Antworten benutzt
    hat. Der Bias geht nur über Token-IDs, die nach dem Laden mit Gemmas eigenem Tokenizer aufgelöst werden, und nur, wenn das erste
@@ -189,9 +195,7 @@ v1 7 von 117 Antworten gestoppt (2 Bibel-Kopien, 5 Wiederholungen zwischen Durch
 davon 6 Mal "I'm not going anywhere", 3 Wiederholungen). Echtes llama.cpp im Prozess mit Testmodell:
 siehe `tests/brain_live_test.tscn` (Krückenwort und Gedankenstrich mit Bias auf null). Ob Gemma danach genauso gut klingt, ist auf echter Hardware
 offen: `tools\brain-eval.cmd` fährt den Testsatz einmal ohne und einmal mit Sperre.
-**Offene Frage an Feym:** "You're late." ist ein Bibelzitat und damit gesperrt. Als Signaturzeile wäre "selten
-erlaubt" vielleicht besser als "nie". Bisher streng.
-**Preis:** Eine Wiederholung kostet einen neuen Anlauf ab dem letzten Satz (bei 55 Token/s typisch unter einer
+**Preis (nur Blockiermodus):** Eine Wiederholung kostet einen neuen Anlauf ab dem letzten Satz (bei 55 Token/s typisch unter einer
 Sekunde, nicht gemessen). Im Replay hätte jede 7. (v2) bis 17. (v1) Antwort einen Anlauf gebraucht.
 
 ## Offen: heller Saum an der Silhouette (Hypothese, nicht getestet)

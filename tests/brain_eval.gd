@@ -43,7 +43,7 @@ func _run(scen_path: String, out_dir: String, samples: int) -> void:
 
 func _run_mode(guard_on: bool, jobs: Array, out_path: String) -> Dictionary:
 	var cfg: RefCounted = BrainConfig.load_or_default()
-	cfg.guard = guard_on
+	cfg.guard_mode = "block" if guard_on else "off"
 	cfg.log_text = true
 	_brain = BrainScript.new()
 	_brain.config = cfg
@@ -90,7 +90,7 @@ func _run_mode(guard_on: bool, jobs: Array, out_path: String) -> Dictionary:
 func _measure(recs: Array) -> Dictionary:
 	var lines = JSON.parse_string(FileAccess.get_file_as_string("res://character/persona/voice_lines.json"))
 	var ref := Guard.new()
-	ref.setup(lines["protected"], [])
+	ref.setup(lines["known_lines"], [])
 	var copies := 0
 	var crutch := 0
 	var ttft: Array = []

@@ -26,12 +26,14 @@ var min_p := 0.0
 var n_predict := 200
 
 # [guard]
-var guard := true
+## observe (default): count and log copies and crutch words, change nothing.
+## block: reject copied/self-repeated sentences (retry), push crutch words down, DRY on.
+## off: no guard at all (raw Gemma, for A/B tests). The dash ban is not part of the guard.
+var guard_mode := "observe"
 var dry_multiplier := 0.8   # DRY: penalises repeating long token runs that already exist in the context
 var dry_base := 1.75
 var dry_allowed_length := 3
 var max_retries := 2
-var examples_per_session := 3
 
 # [privacy]
 var log_text := false       # metrics are always logged; what was said only if this is true
@@ -103,8 +105,16 @@ func sampling() -> Dictionary:
 			"repeat_penalty": 1.0}
 
 
+func blocking() -> bool:
+	return guard_mode == "block"
+
+
+func observing() -> bool:
+	return guard_mode == "observe" or guard_mode == "block"
+
+
 func dry() -> Dictionary:
-	if not guard:
+	if not blocking():
 		return {}
 	return {"dry_multiplier": dry_multiplier, "dry_base": dry_base,
 			# Scan the whole context, so the prompt's example lines are covered too.
@@ -146,12 +156,14 @@ min_p=0.0
 n_predict=200
 
 [guard]
-; Repetition guard against copied prompt lines and favourite words. false = raw Gemma (for A/B tests).
-guard=true
+; Repetition guard against copied prompt lines and favourite words.
+; observe = only count and log (user://logs/brain.jsonl), change nothing (default).
+; block   = stop copied or repeated sentences, push favourite words down, DRY penalty on.
+; off     = no guard at all.
+guard_mode="observe"
 dry_multiplier=0.8
 dry_allowed_length=3
 max_retries=2
-examples_per_session=3
 
 [privacy]
 ; true = also log what was said to user://logs/brain.jsonl (default: only timings and counters).

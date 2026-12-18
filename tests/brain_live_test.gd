@@ -72,6 +72,7 @@ func _test_live(lib: String, model: String) -> void:
 	print("live, in process")
 	var b: Node = BrainScript.new()
 	b.config = _cfg(lib, model)
+	b.config.guard_mode = "block"  # exercise the full guard (bias ids, DRY) against the real tokenizer
 	b.fingerprints_path = ""
 	b.log_path = ""
 	add_child(b)

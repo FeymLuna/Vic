@@ -24,7 +24,7 @@ func _init() -> void:
 
 func _replay(path: String, lines: Dictionary) -> void:
 	var g := Guard.new()
-	g.setup(lines["protected"], lines["crutch_words"])
+	g.setup(lines["known_lines"], lines["crutch_words"])
 	var f := FileAccess.open(path, FileAccess.READ)
 	if f == null:
 		print("cannot read ", path)

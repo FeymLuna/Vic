@@ -38,9 +38,9 @@ Eigenes Projekt. Muster aus FeymLuna/Fey dürfen übernommen werden, Code wird n
   Repo), Worker-Thread, `poll()`-Ereignisse, Abbruch per Job-ID, KV-Prefix-Wiederverwendung. Build `build.cmd`.
 - `core/brain/`: Gehirn (V-012 bis V-014). `local_llm.gd` lädt das Modell über VicBrain und streamt Antworten
   (Zustände off/missing/starting/ready/failed), `gemma_prompt.gd` baut das Gemma-4-Format ohne eigenes BOS, `reply_stream.gd` macht daraus
-  Stimmungs-Tag plus saubere Sätze, `repetition_guard.gd` sperrt Kopien und Krückenwörter, `brain.gd` hält
+  Stimmungs-Tag plus saubere Sätze, `repetition_guard.gd` zählt Kopien und Krückenwörter (Standard `guard_mode=observe`, blockiert nichts; `block` sperrt, V-014), `brain.gd` hält
   Verlauf und Wiederholungsschleife. Einstellungen in `user://brain.cfg` (VRAM: `gpu_layers`, `kv_type`).
-  Persona: `character/persona/system_prompt.md` (v3) + `voice_lines.json`.
+  Persona: `character/persona/system_prompt.md` (Feyms brain-test v2, unverändert) + `voice_lines.json`.
 - `ui/chat_box.gd` (fokussierbares Eingabefenster, Status auf Deutsch), `ui/speech_bubble.gd` (Sprechblase
   über ihr, Satz für Satz). `vic.gd` speichert die Stimmung (`set_mood`), reagiert aber noch nicht darauf.
 - Skripte per `preload` verdrahten, **kein `class_name` als Typ in Laufzeitcode**: der globale Klassen-Cache
@@ -69,7 +69,7 @@ Eigenes Projekt. Muster aus FeymLuna/Fey dürfen übernommen werden, Code wird n
 - Windows-Test 2026-12-18: Transparenz, Klick-Durchlass, Ziehen ok. Kritik: "starre Puppe" (Federn jetzt
   gefixt, V-010; Körper braucht echte Animationsclips), heller Saum an der Silhouette (Hypothese in decisions).
 - Ziel laut Feym: deutlich höhere Production Quality als Fey.
-- Gehirn: echte Gemma-Qualität mit Sperre ungemessen (A/B-Lauf auf Feyms Rechner offen); VRAM mit Render und
+- Gehirn: Sperre beobachtet nur; ob und was blockiert wird, entscheidet Feym nach echten Gesprächen (Log `user://logs/brain.jsonl`); VRAM mit Render und
   Stimme zusammen ungemessen; Stimmung steuert noch keine Körpersprache; Verlauf nur pro Sitzung.
 - Vollbild-Apps: Vic soll ausweichen statt sich zu verstecken (Fey D-041), noch nicht gebaut.
 - Modell-Befunde: V-007 (v0.2), V-008 (v0.3), V-009 (v0.4, aktuell).

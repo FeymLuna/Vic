@@ -5,15 +5,18 @@ extends Node
 ## Owns the conversation history, the system prompt for this session and the repetition guard.
 ## Knows nothing about bubbles, voices or bones: the UI and the figure listen to its signals.
 ##
-## Guard loop (see repetition_guard.gd): every finished sentence is checked before anyone sees it.
-## A copied or self-repeated sentence aborts the stream; generation resumes from the accepted text
-## (pre-filled into the model turn) with the offending words pushed down. After max_retries the
-## reply ends at the last accepted sentence; if nothing was accepted she stays demonstratively silent.
+## Repetition guard (see repetition_guard.gd), brain.cfg guard_mode:
+## observe (default): every sentence is checked, copies and crutch words are counted and logged,
+##   nothing is blocked or biased. Feym decides after real conversations what actually grates.
+## block: a copied or self-repeated sentence aborts the stream; generation resumes from the accepted
+##   text (pre-filled into the model turn) with the offending words pushed down. After max_retries the
+##   reply ends at the last accepted sentence; if nothing was accepted she stays demonstratively silent.
+## The dash ban is separate and always on (no dashes, Feym's standing rule).
 
 signal status_changed(state: String, detail: String)
 signal thinking                               # request sent, nothing back yet
 signal mood_changed(mood: String)
-signal sentence(text: String)                 # one clean, guard-checked sentence
+signal sentence(text: String)                 # one clean sentence (guard-checked in block mode)
 signal reply_finished(mood: String, text: String, stats: Dictionary)
 
 const BrainConfig := preload("res://core/brain/brain_config.gd")
@@ -67,10 +70,10 @@ func _ready() -> void:
 		config = BrainConfig.load_or_default()
 	guard = Guard.new()
 	var lines := _load_lines()
-	guard.setup(lines.get("protected", []), lines.get("crutch_words", []))
+	guard.setup(lines.get("known_lines", []), lines.get("crutch_words", []))
 	if fingerprints_path != "":
 		guard.load_fingerprints(fingerprints_path)
-	system_prompt = _compose_prompt(lines.get("examples", []))
+	system_prompt = FileAccess.get_file_as_string(PERSONA_PROMPT)
 	if server == null:
 		var llm: Node = LocalLLM.new()
 		llm.config = config
@@ -161,7 +164,7 @@ func _request() -> void:
 		"n_predict": int(config.n_predict),
 		"cache_prompt": true,
 		"stop": Prompt.STOP,
-		"logit_bias": DASH_BAN + (guard.logit_bias(_extra_bias) if config.guard else []),
+		"logit_bias": DASH_BAN + (guard.logit_bias(_extra_bias) if config.blocking() else []),
 	}
 	body.merge(config.sampling())
 	body.merge(config.dry())
@@ -207,21 +210,24 @@ func _on_failed(reason: String) -> void:
 
 ## true = sentence accepted and shown. false = rejected; a retry (or the end) is already under way.
 func _accept(s: String) -> bool:
-	if config.guard:
+	if config.observing():
 		var hit: Dictionary = guard.check_sentence(s, _accepted)
 		if not hit.is_empty():
-			_hits.append(hit["kind"])
-			print("[Brain] guard: rejected %s copy \"%s\"" % [hit["kind"], hit["match"]])
-			client.cancel()
-			_attempt += 1
-			if _attempt > int(config.max_retries):
-				_finish_reply("guard")
+			_hits.append({"kind": hit["kind"], "match": hit["match"]})
+			if not config.blocking():
+				print("[Brain] guard (observe): %s copy \"%s\"" % [hit["kind"], hit["match"]])
+			else:
+				print("[Brain] guard: rejected %s copy \"%s\"" % [hit["kind"], hit["match"]])
+				client.cancel()
+				_attempt += 1
+				if _attempt > int(config.max_retries):
+					_finish_reply("guard")
+					return false
+				for w in Guard.distinctive_words(hit["match"]):
+					if not _extra_bias.has(w):
+						_extra_bias.append(w)
+				_request()
 				return false
-			for w in Guard.distinctive_words(hit["match"]):
-				if not _extra_bias.has(w):
-					_extra_bias.append(w)
-			_request()
-			return false
 	_accepted = s if _accepted == "" else _accepted + " " + s
 	sentence.emit(s)
 	return true
@@ -244,7 +250,9 @@ func _finish_reply(stopped_by: String) -> void:
 		"ttft_ms": _ttft, "total_ms": Time.get_ticks_msec() - _t_send,
 		"tok_s": _first_timings.get("predicted_per_second", 0.0),
 		"prompt_n": _first_timings.get("prompt_n", 0), "cached_n": _first_timings.get("cache_n", 0),
-		"retries": _attempt, "guard_hits": _hits, "stopped_by": stopped_by,
+		"guard_mode": config.guard_mode, "retries": _attempt, "guard_hits": _hits,
+		"crutch": guard.crutch_in(_accepted) if config.observing() else {},
+		"stopped_by": stopped_by,
 		"words": _accepted.split(" ", false).size(), "mood": _mood,
 	}
 	_log(stats)
@@ -289,18 +297,9 @@ func _load_lines() -> Dictionary:
 
 ## Prompt v3: v2 from the brain test, but the fixed example block is replaced by a few lines drawn
 ## per session. Drawn once per session so the prompt prefix stays cacheable.
-func _compose_prompt(examples: Array) -> String:
-	var p := FileAccess.get_file_as_string(PERSONA_PROMPT)
-	var pool := examples.duplicate()
-	pool.shuffle()
-	var pick := pool.slice(0, int(config.examples_per_session))
-	var block := "\n".join(pick.map(func(e): return "\"%s\"" % e))
-	return p.replace("{{voice_examples}}", block)
-
-
 func _on_server_state(s: String, d: String) -> void:
 	status_changed.emit(s, d)
-	if s == "ready" and config.guard:
+	if s == "ready" and config.blocking():
 		_resolve_bias_tokens()
 	if s == "ready" and _pending != "":
 		var p := _pending
@@ -337,6 +336,10 @@ func _log(stats: Dictionary) -> void:
 		return
 	var rec := stats.duplicate()
 	rec["time"] = Time.get_datetime_string_from_system()
+	if not config.log_text:
+		# Copies of a known line (bible / prompt) are repo text and stay; her own repeats are
+		# what she said, so only their kind is kept.
+		rec["guard_hits"] = rec["guard_hits"].map(func(h): return h if h["kind"] == "protected" else {"kind": h["kind"]})
 	if config.log_text:
 		rec["user"] = _user_text
 		rec["reply"] = _accepted

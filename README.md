@@ -49,6 +49,6 @@ godot --headless --path . res://tests/brain_test.tscn   # Gehirn ohne Modell (Pr
 ```
 
 Mit Modell (nur wenn die GPU frei ist): `tools\brain-eval.cmd <scenarios.json> <ausgabe-ordner>` fährt den Testsatz
-des Gehirn-Tests einmal ohne und einmal mit Sperre und druckt den Vergleich.
+des Gehirn-Tests einmal ohne und einmal mit blockierender Sperre und druckt den Vergleich.
 
 `tests/preview_capture.tscn` rendert Vic einmal als PNG (für Cloud-Container mit Xvfb).

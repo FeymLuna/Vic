@@ -19,6 +19,7 @@ func _ready() -> void:
 	_test_stream()
 	_test_guard()
 	await _test_brain_loop()
+	await _test_brain_observe()
 	await _test_brain_unavailable()
 	print("--- %s (%d failure(s)) ---" % ["PASS" if _fails == 0 else "FAIL", _fails])
 	get_tree().quit(1 if _fails > 0 else 0)
@@ -62,7 +63,7 @@ func _test_guard() -> void:
 	print("repetition guard")
 	var lines = JSON.parse_string(FileAccess.get_file_as_string("res://character/persona/voice_lines.json"))
 	var g := Guard.new()
-	g.setup(lines["protected"], lines["crutch_words"])
+	g.setup(lines["known_lines"], lines["crutch_words"])
 	# Real Gemma output from the brain test (2026-12-18) that copied the bible:
 	_check(g.check_sentence("The room was just unusually quiet.", "I didn't miss you.").get("kind") == "protected", "bible copy caught")
 	_check(g.check_sentence("the room was just… unusually quiet, that's all.").get("kind") == "protected", "copy caught despite punctuation")
@@ -100,9 +101,10 @@ func _test_guard() -> void:
 	_check(not g.bias_vocabulary().has("the") and g.bias_vocabulary().has("unusually"), "bias vocabulary: distinctive words only")
 
 
-func _new_brain(client: Node, server: Node) -> Node:
+func _new_brain(client: Node, server: Node, mode := "block") -> Node:
 	var b: Node = BrainScript.new()
 	var cfg: RefCounted = BrainConfig.new()
+	cfg.guard_mode = mode
 	cfg.max_retries = 2
 	b.config = cfg
 	b.fingerprints_path = ""
@@ -125,8 +127,7 @@ func _test_brain_loop() -> void:
 		" The candles behaved, at least.",
 	]
 	var b := _new_brain(client, server)
-	_check(not b.system_prompt.contains("{{"), "voice examples inserted into the prompt")
-	_check(not b.system_prompt.contains("unusually quiet"), "prompt v3 holds no verbatim copy-bait from the warmth rule")
+	_check(b.system_prompt.begins_with("You are Victoria Vane.") and b.system_prompt.contains("do not repeat them word for word"), "Feym's brain-test prompt v2, unchanged")
 	var got := {"moods": [], "sents": [], "done": []}
 	b.mood_changed.connect(func(m): got["moods"].append(m))
 	b.sentence.connect(func(s): got["sents"].append(s))
@@ -142,7 +143,7 @@ func _test_brain_loop() -> void:
 		var st: Dictionary = got["done"][0][2]
 		_check(not text.contains("unusually quiet"), "copied line never reached the user (%s)" % text)
 		_check(text == "Oh, you're back. I didn't miss you. The candles behaved, at least.", "accepted text + resumed text (%s)" % text)
-		_check(st["retries"] == 1 and st["guard_hits"] == ["protected"], "one retry, one protected hit (%s)" % [st])
+		_check(st["retries"] == 1 and st["guard_hits"].size() == 1 and st["guard_hits"][0]["kind"] == "protected", "one retry, one protected hit (%s)" % [st])
 	_check(got["moods"] == ["smug"], "mood emitted once (%s)" % [got["moods"]])
 	_check(not got["sents"].has("The room was just unusually quiet."), "rejected sentence never emitted")
 	_check(client.bodies.size() == 2, "two requests (%d)" % client.bodies.size())
@@ -181,6 +182,38 @@ func _test_brain_loop() -> void:
 		if got["done"].size() >= 2:
 			break
 	_check(got["done"].size() == 2 and got["done"][0][2]["stopped_by"] == "interrupted", "interrupted reply closed cleanly")
+	b.queue_free()
+	client.queue_free()
+	server.queue_free()
+	await get_tree().process_frame
+
+
+func _test_brain_observe() -> void:
+	print("brain reply loop, observe mode (the default)")
+	_check(BrainConfig.new().guard_mode == "observe", "observe is the default")
+	var client: Node = FakeClient.new()
+	var server: Node = FakeServer.new()
+	client.scripts = ["[smug] Oh, you're back. I didn't miss you. The room was just unusually quiet. How tedious."]
+	var b := _new_brain(client, server, "observe")
+	var done := []
+	b.reply_finished.connect(func(m, t, st): done.append([m, t, st]))
+	b.ask("hey vic")
+	for i in 120:
+		await get_tree().process_frame
+		if not done.is_empty():
+			break
+	_check(done.size() == 1, "reply finished once")
+	if done.size() == 1:
+		var st: Dictionary = done[0][2]
+		_check(done[0][1].contains("The room was just unusually quiet."), "nothing blocked: the copy is said (%s)" % done[0][1])
+		_check(st["retries"] == 0 and client.bodies.size() == 1, "no retry")
+		_check(st["guard_hits"].size() == 1 and st["guard_hits"][0]["kind"] == "protected", "copy counted (%s)" % [st["guard_hits"]])
+		_check(st["crutch"].get("tedious", 0) == 1, "crutch word counted (%s)" % [st["crutch"]])
+		_check(st["guard_mode"] == "observe", "mode in the stats")
+	if client.bodies.size() >= 1:
+		var body: Dictionary = client.bodies[0]
+		_check(body["logit_bias"] == BrainScript.DASH_BAN, "only the dash ban, no word bias")
+		_check(not body.has("dry_multiplier"), "no DRY penalty")
 	b.queue_free()
 	client.queue_free()
 	server.queue_free()

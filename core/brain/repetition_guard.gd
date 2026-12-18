@@ -15,6 +15,9 @@ extends RefCounted
 ##  3. memory: `remember_reply()` keeps fingerprints (hashes) of her recent n-grams, never the
 ##     text, so favourite answers are caught across sessions without storing what was said.
 ##
+## Since 2026-12-18 (Feym) the brain runs it in observe mode by default: layer 2 and 3 only count
+## and log, layer 1 is off. brain.cfg guard_mode=block switches the full guard on.
+##
 ## Pure logic, no nodes, no I/O except the optional fingerprint file: unit-testable headless.
 
 const PROTECTED_N := 5          # words in a row that count as copying a protected line
@@ -197,6 +200,17 @@ func crutch_counts() -> Dictionary:
 			var n := j.count(" " + c + " ")
 			if n > 0:
 				counts[c] = counts.get(c, 0) + n
+	return counts
+
+
+## Crutch words in one reply (observe mode statistics).
+func crutch_in(text: String) -> Dictionary:
+	var counts := {}
+	var j := " " + " ".join(words(text)) + " "
+	for c in _crutch:
+		var n := j.count(" " + c + " ")
+		if n > 0:
+			counts[c] = n
 	return counts
 
 
