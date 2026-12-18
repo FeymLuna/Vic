@@ -9,12 +9,14 @@ const OverlayManagerScript := preload("res://core/overlay/overlay_manager.gd")
 const VicScript := preload("res://character/vic.gd")
 const TrayScript := preload("res://ui/tray.gd")
 
+## Tests set this before adding the app: a running Vic must not make a test exit silently.
+var skip_single_instance := false
 var overlays: Node
 var vic: Node3D
 
 
 func _ready() -> void:
-	if not OSBridge.acquire_single_instance():
+	if not skip_single_instance and not OSBridge.acquire_single_instance():
 		print("[VicApp] another Vic is already running, exiting")
 		get_tree().quit()
 		return

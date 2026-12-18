@@ -17,10 +17,15 @@ var _fails := 0
 
 func _ready() -> void:
 	var app: Node = load("res://main.tscn").instantiate()
+	app.skip_single_instance = true  # a running Vic on the desktop must not skip the checks
 	add_child(app)
 	for i in 90:
 		await get_tree().process_frame
 	var vic: Node3D = app.vic
+	if vic == null:
+		print("--- FAIL (app did not start) ---")
+		get_tree().quit(1)
+		return
 	var ov: Node = app.overlays
 	_check(ov.overlays.size() >= 1, "at least one overlay")
 	_check(vic != null and vic.is_inside_tree(), "Vic is in the tree")

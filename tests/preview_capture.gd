@@ -10,6 +10,7 @@ const OUT := "user://preview.png"
 
 func _ready() -> void:
 	var app: Node = load("res://main.tscn").instantiate()
+	app.skip_single_instance = true
 	add_child(app)
 	for i in 150:
 		await get_tree().process_frame
