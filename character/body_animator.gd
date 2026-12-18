@@ -18,10 +18,15 @@ signal clip_finished(clip: String)
 
 const CLIP_DIR := "res://character/anim/"
 ## Base idles, looped. The first one that exists is the default; others rotate in for variety.
-const IDLE_CLIPS: PackedStringArray = ["breathing_idle", "happy"]
+const IDLE_CLIPS: PackedStringArray = ["female_idle", "breathing_idle", "happy"]
 ## Small self-initiated beats while nobody tells her what to do. Picked to fit Vic (bored, aloof,
 ## dismissive). The brain/life layer overrides this through play(); see set_autonomy().
-const IDLE_BEATS: PackedStringArray = ["bored", "look_away_gesture", "dismissing_gesture", "thinking", "yawn"]
+const IDLE_BEATS: PackedStringArray = ["bored", "look_away_gesture", "dismissing_gesture", "thinking", "yawn",
+	"neck_stretch", "cocky", "bashful"]
+## Clips that loop when played on request (mood idles), besides IDLE_CLIPS.
+const MOOD_LOOPS: PackedStringArray = ["sad_idle", "look_around"]
+## A clip with this track animates the fingers itself; the procedural finger curl then stands down.
+const FINGER_PROBE := "LeftIndexProximal"
 const BEAT_GAP_S := Vector2(18.0, 45.0)
 const IDLE_SWITCH_GAP_S := Vector2(40.0, 90.0)
 const BLEND_IN_S := 0.45
@@ -61,7 +66,7 @@ func setup(model: Node3D) -> void:
 	if _idle == "":
 		_idle = player.get_animation_list()[0]
 	for n in player.get_animation_list():
-		player.get_animation(n).loop_mode = Animation.LOOP_LINEAR if n in IDLE_CLIPS else Animation.LOOP_NONE
+		player.get_animation(n).loop_mode = Animation.LOOP_LINEAR if n in IDLE_CLIPS or n in MOOD_LOOPS else Animation.LOOP_NONE
 	player.play(_idle)
 	available = true
 	_beat_in = randf_range(BEAT_GAP_S.x, BEAT_GAP_S.y)
@@ -123,6 +128,25 @@ func stop_gesture() -> void:
 	player.speed_scale = 1.0
 	player.play(_idle, BLEND_OUT_S)
 	clip_finished.emit(was)
+
+
+## True when the clip that owns the body animates the fingers (Mixamo clips baked with fingers).
+func fingers_driven() -> bool:
+	if not available:
+		return false
+	var a := player.get_animation(_current if _current != "" else _idle)
+	return a != null and _has_finger_track(a)
+
+
+func _has_finger_track(a: Animation) -> bool:
+	if not a.has_meta("fingers"):
+		var found := false
+		for t in a.get_track_count():
+			if String(a.track_get_path(t)).ends_with(":" + FINGER_PROBE):
+				found = true
+				break
+		a.set_meta("fingers", found)
+	return a.get_meta("fingers")
 
 
 func current() -> String:

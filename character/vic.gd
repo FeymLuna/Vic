@@ -263,11 +263,13 @@ func _pose_body(dt: float) -> void:
 func _float_additives() -> void:
 	if _skel == null:
 		return
+	var fingers_free: bool = not body.fingers_driven()
 	for side in [1.0, -1.0]:
 		var n := "Left" if side > 0.0 else "Right"
 		_rot_add(n + "LowerLeg", Vector3.RIGHT, FLOAT_KNEE_RAD + side * 0.05)
 		_rot_add(n + "Foot", Vector3.RIGHT, FLOAT_FOOT_RAD + side * 0.04)
-		_relax_fingers(n, side)
+		if fingers_free:
+			_relax_fingers(n, side)
 		var ear := 0.06 * sin(_t * 2.6 + (0.0 if side > 0.0 else 1.0)) \
 				+ 0.4 * exp(-pow((fmod(_t + (0.0 if side > 0.0 else 2.73), 6.1) - 2.8) / 0.118, 2.0))
 		var suf := "L" if side > 0.0 else "R"
