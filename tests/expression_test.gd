@@ -28,6 +28,8 @@ func _ready() -> void:
 		_check_mask(ex)
 		_check_blush(ex, info["root"])
 		_check_gestures(ex, info["skeleton"])
+		_check_compose(ex, info["skeleton"])
+		_check_clip_slot(ex, info["skeleton"])
 	_check_brain(ex)
 	_check_no_model()
 	print("--- %s (%d failure(s)) ---" % ["PASS" if _fails == 0 else "FAIL", _fails])
@@ -155,8 +157,75 @@ func _check_gestures(ex: Node, sk: Skeleton3D) -> void:
 	_step(ex, DT)
 	var hand := sk.get_bone_global_pose(sk.find_bone("LeftHand")).origin
 	var chest := sk.get_bone_global_pose(sk.find_bone("UpperChest"))
-	var target: Vector3 = chest * ex.body.CROSS["Left"]["hand"]
+	var target: Vector3 = chest * ex.body.GESTURES["arms_cross"]["Left"]["hand"]
 	_check(hand.distance_to(target) < 0.01, "crossed arms: left hand on target (%.3f m off)" % hand.distance_to(target))
+
+
+const FAKE_ANIMATOR := """
+extends Node
+signal clip_started(clip)
+signal clip_finished(clip)
+var available := true
+var autonomy := true
+var played := []
+var _cur := ""
+func has_clip(c): return c in ["arms_crossed", "thinking"]
+func play(c):
+	played.append(c)
+	_cur = c
+	return true
+func stop_gesture():
+	played.append("stop")
+	_cur = ""
+func current(): return _cur
+"""
+
+
+## With a body animator that has clips: gesture channels trigger clips instead of IK, the mood still
+## decides when, and the animator's own idle beats only run in the resting mood.
+func _check_clip_slot(ex: Node, _sk: Skeleton3D) -> void:
+	var scr := GDScript.new()
+	scr.source_code = FAKE_ANIMATOR
+	scr.reload()
+	var anim: Node = scr.new()
+	add_child(anim)
+	ex.bind_body_animator(anim)
+	_check(ex.gesture_source("arms_cross") == "clip:arms_crossed" and ex.gesture_source("chin") == "clip:thinking"
+			and ex.gesture_source("nails") == "procedural", "gestures map to available clips, the rest stays procedural")
+	ex.set_mood("composed", 1.0, "", true)
+	_step(ex, DT)
+	_check(anim.autonomy, "resting mood: the animator's own idle beats may run")
+	ex.set_mood("offended")
+	_step(ex, 1.5)
+	_check(anim.played == ["arms_crossed"] and not anim.autonomy, "offended plays the crossed-arms clip once (%s), autonomy off" % [anim.played])
+	ex.set_mood("composed")
+	_step(ex, 1.5)
+	_check(anim.played.back() == "stop", "leaving the mood stops the clip (%s)" % [anim.played])
+	ex.bind_body_animator(null)
+	anim.queue_free()
+
+
+## Layers below (clips, vic.gd additives) own the base pose; the expression offset composes on top
+## and never stacks on itself.
+func _check_compose(ex: Node, sk: Skeleton3D) -> void:
+	var head := sk.find_bone("Head")
+	ex.set_mood("offended", 1.0, "", true)
+	ex.set_beats_enabled(false)
+	_step(ex, 0.5)
+	var q1 := sk.get_bone_pose_rotation(head)
+	_step(ex, DT)
+	var q2 := sk.get_bone_pose_rotation(head)
+	_check(q1.angle_to(q2) < 0.01, "no accumulation without a clip (%.4f rad per frame)" % q1.angle_to(q2))
+	var clip_q := Quaternion(Vector3.RIGHT, 0.3)  # what a clip would write into the head
+	sk.set_bone_pose_rotation(head, clip_q)
+	_step(ex, DT)
+	var a := sk.get_bone_pose_rotation(head)
+	sk.set_bone_pose_rotation(head, clip_q)
+	_step(ex, DT)
+	var b := sk.get_bone_pose_rotation(head)
+	_check(a.angle_to(clip_q) > 0.1 and a.angle_to(clip_q) < 0.6 and a.angle_to(b) < 0.01,
+			"composes on the clip's head pose (offset %.2f rad, stable %.4f)" % [a.angle_to(clip_q), a.angle_to(b)])
+	ex.set_beats_enabled(true)
 
 
 func _check_brain(ex: Node) -> void:

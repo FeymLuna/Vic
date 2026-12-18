@@ -23,8 +23,24 @@ const FaceRig := preload("res://character/expression/face_rig.gd")
 const BodyRig := preload("res://character/expression/body_rig.gd")
 const Lib := preload("res://character/expression/mood_library.gd")
 
-const BODY_CHANNELS := ["head_yaw", "head_pitch", "head_tilt", "body_yaw", "body_lean", "gaze_x", "gaze_y",
-		"ear_up", "ear_back", "ear_l", "ear_r", "arms_cross", "nails"]
+## When the body animator (character/body_animator.gd) has a clip for a gesture, the gesture channel
+## TRIGGERS that clip instead of the procedural IK placeholder. Candidate clip names in order; the
+## first one the animator has wins. Edit freely once the real clip names are known.
+const GESTURE_CLIPS := {
+	"arms_cross": ["arms_crossed", "crossed_arms", "standing_arms_crossed"],
+	"nails": ["look_at_nails", "checking_nails", "inspect_nails"],
+	"chin": ["thinking", "hand_on_chin"],
+	"hand_hip": ["hand_on_hip"],
+	"akimbo": ["hands_on_hips", "annoyed_hands_on_hips"],
+	"steeple": ["rubbing_hands", "plotting"],
+	"clasp_front": ["shy", "nervous"],
+	"clasp_back": ["hands_behind_back"],
+	"clasp_chin": ["excited", "clapping"],
+}
+const CLIP_ON := 0.5        # a gesture weight above this starts its clip, below it stops it
+const POSTURE_CHANNELS := ["head_yaw", "head_pitch", "head_tilt", "body_yaw", "body_lean", "slouch",
+		"shoulders_up", "gaze_x", "gaze_y", "ear_up", "ear_back", "ear_l", "ear_r"]
+static var BODY_CHANNELS: Array = POSTURE_CHANNELS + BodyRig.GESTURES.keys()
 const EAR_CHANNELS := ["ear_up", "ear_back"]
 const LID := "Fcl_EYE_Close"
 const RELEASE_RISE := 0.55        # how fast channels of the previous mood let go
@@ -55,6 +71,12 @@ var _sacc_next := 1.0
 var _phase := Vector3.ZERO
 var _ear_flick_next := 4.0
 var _has_face := false
+var _beats_on := true
+var _skel: Skeleton3D
+var _dt := 0.0
+var _animator: Node
+var _gesture_clip := {}   # gesture -> clip name in the body animator
+var _clip_playing := ""
 
 
 ## Bind to the loaded model. Works (body-only or as a no-op) when the model lacks a face or bones.
@@ -172,6 +194,54 @@ func channel(name: String) -> float:
 	return _ch[name]["x"] if _ch.has(name) else 0.0
 
 
+## Hand gestures over to the body animator for every gesture it has a clip for. Its idle beats
+## (autonomy) run only while she rests in the default mood; any other mood is in charge itself.
+func bind_body_animator(animator: Node) -> void:
+	_animator = animator
+	_gesture_clip.clear()
+	body.overrides.clear()
+	if animator == null or not animator.get("available"):
+		return
+	for g: String in GESTURE_CLIPS:
+		for c: String in GESTURE_CLIPS[g]:
+			if animator.has_clip(c):
+				_gesture_clip[g] = c
+				body.overrides[g] = true
+				print("[Expression] gesture %s plays clip '%s'" % [g, c])
+				break
+
+
+func gesture_source(gesture: String) -> String:
+	return "clip:" + _gesture_clip[gesture] if _gesture_clip.has(gesture) else "procedural"
+
+
+func _drive_clips(out: Dictionary) -> void:
+	if _animator == null or _gesture_clip.is_empty():
+		return
+	_animator.autonomy = _mood == Lib.DEFAULT_MOOD
+	var best := ""
+	var best_w := CLIP_ON
+	for g: String in _gesture_clip:
+		var w := float(out.get(g, 0.0))
+		if w > best_w:
+			best = g
+			best_w = w
+	var want: String = _gesture_clip.get(best, "")
+	if want != "" and want != _clip_playing:
+		# one-shot clips fade back to the idle on their own; it is not replayed while the mood holds
+		if _animator.play(want):
+			_clip_playing = want
+	elif want == "" and _clip_playing != "":
+		if _animator.current() == _clip_playing:
+			_animator.stop_gesture()
+		_clip_playing = ""
+
+
+## Mood beats (self-scheduled reactions) on/off. Off only for side-by-side comparisons in tests.
+func set_beats_enabled(on: bool) -> void:
+	_beats_on = on
+
+
 func is_reacting() -> bool:
 	return not _reactions.is_empty()
 
@@ -207,6 +277,7 @@ func _drive(k: String, target: float, delay: float, rise: float, snap: bool) -> 
 
 func _process(dt: float) -> void:
 	_now += dt
+	_dt = dt
 	var out := {}
 	# 1. mood layer: critically damped springs
 	for k: String in _ch:
@@ -225,7 +296,7 @@ func _process(dt: float) -> void:
 		c["v"] = (float(c["v"]) - w * tmp) * e
 		out[k] = c["x"]
 	# 2. reactions
-	for b: Dictionary in _beats:
+	for b: Dictionary in (_beats if _beats_on else []):
 		if _now >= b["next"]:
 			var spec: Dictionary = b["spec"]
 			if not _busy_with(spec["react"]):
@@ -245,6 +316,7 @@ func _process(dt: float) -> void:
 		_reactions.erase(r)
 	# 3. involuntary
 	_involuntary(dt, out)
+	_drive_clips(out)
 	_apply(out)
 
 
@@ -316,6 +388,6 @@ func _apply(out: Dictionary) -> void:
 			b[k] = out[k]
 		else:
 			f[k] = out[k]
-	body.apply(b)
+	body.apply(b, _dt)
 	if _has_face:
 		face.apply(f)

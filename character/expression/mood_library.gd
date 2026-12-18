@@ -14,6 +14,10 @@ extends RefCounted
 ##          of behaving, not a frozen face. `rise`: default onset time. `flags`: hints for other
 ##          systems (stay_near: does not drift off; seek_near: drifts closer, "by accident").
 ##
+## Arm gestures (arms_cross, nails, hand_hip, akimbo, chin, steeple, clasp_front, clasp_back,
+## clasp_chin) and posture (slouch, shoulders_up) are body channels too: at her real desktop size
+## (~320 px) the face is ~40 px wide, so the silhouette has to carry the mood.
+##
 ## REACTIONS are short keyframed overlays added on top: [time_s, pose] keys, eased, ending at zero.
 ##
 ## Signs: head_yaw/body_yaw/gaze_x + = viewer's right; head_pitch + = chin up; gaze_y + = up.
@@ -25,7 +29,7 @@ const MOODS := {
 	# Her resting state: poised, faintly amused by the world, never fully switched off.
 	"composed": {
 		"rise": 0.9,
-		"pose": {"relaxed": 0.18, "VicSmirkL": 0.12, "Fcl_EYE_Close": 0.08, "head_tilt": 0.05, "head_pitch": 0.03},
+		"pose": {"relaxed": 0.15, "VicSmirkL": 0.1, "Fcl_EYE_Close": 0.06, "head_tilt": 0.04, "head_pitch": 0.02},
 		"ears": {"ear_up": 0.1, "ear_back": 0.0, "twitch": 0.35},
 		"blink": 1.0,
 		"beats": [{"every": [5.0, 11.0], "react": "glance"}, {"every": [9.0, 20.0], "react": "ear_flick"}],
@@ -33,7 +37,7 @@ const MOODS := {
 	# "betrachtet demonstrativ ihre Fingernägel, wenn sie gelangweilt ist"
 	"bored": {
 		"rise": 1.4,
-		"pose": {"Fcl_EYE_Close": 0.38, "Fcl_BRW_Sorrow": 0.15, "Fcl_MTH_Down": 0.18, "head_tilt": 0.12,
+		"pose": {"slouch": 0.35, "Fcl_EYE_Close": 0.38, "Fcl_BRW_Sorrow": 0.15, "Fcl_MTH_Down": 0.18, "head_tilt": 0.12,
 				"head_yaw": -0.1, "head_pitch": -0.03, "gaze_x": -0.3, "gaze_y": -0.2},
 		"ears": {"ear_up": -0.45, "ear_back": 0.15, "twitch": 0.1},
 		"blink": 0.6,
@@ -42,9 +46,11 @@ const MOODS := {
 	# "hebt eine Augenbraue, wenn sie jemanden für besonders einfältig hält"
 	"skeptical": {
 		"rise": 0.5,
-		"pose": {"Fcl_EYE_Close": [0.12, 0.0, 0.25], "Fcl_EYE_Close_R": [0.3, 0.0, 0.3], "VicBrowUpL": [1.0, 0.25, 0.35],
-				"Fcl_BRW_Angry": [0.18, 0.0, 0.3],
-				"Fcl_MTH_Neutral": 0.3, "head_pitch": [0.07, 0.15, 0.6], "head_tilt": [-0.08, 0.15, 0.6], "head_yaw": 0.05},
+		# The brow hides under her bangs, so the head carries it: pulled back, tilted, turned a little
+		# away while the eyes stay on you, one eye narrowed.
+		"pose": {"chin": [1.0, 0.2, 0.7], "Fcl_EYE_Close": [0.12, 0.0, 0.25], "Fcl_EYE_Close_R": [0.5, 0.0, 0.3], "VicBrowUpL": [1.0, 0.25, 0.35],
+				"Fcl_BRW_Angry": [0.25, 0.0, 0.3], "Fcl_MTH_Neutral": 0.4, "head_pitch": [0.08, 0.15, 0.6],
+				"head_tilt": [-0.2, 0.15, 0.6], "head_yaw": [-0.16, 0.1, 0.6], "gaze_x": [0.6, 0.1, 0.4], "body_lean": [-0.07, 0.1, 0.8]},
 		"ears": {"ear_up": 0.05, "ear_back": 0.2, "twitch": 0.2},
 		"blink": 0.7,
 		"beats": [{"every": [6.0, 12.0], "react": "brow_twitch"}],
@@ -52,8 +58,8 @@ const MOODS := {
 	# "legt den Kopf leicht schief und richtet ihre Öhrchen auf"
 	"curious": {
 		"rise": 0.45,
-		"pose": {"head_tilt": [0.24, 0.1, 0.5], "VicBrowUpL": 0.45, "VicBrowUpR": 0.45, "Fcl_EYE_Spread": 0.35,
-				"Fcl_MTH_Small": 0.25, "body_lean": 0.06, "head_pitch": 0.02},
+		"pose": {"body_lean": 0.14, "clasp_back": [0.6, 0.1, 0.7], "head_tilt": [0.24, 0.1, 0.5], "VicBrowUpL": 0.45, "VicBrowUpR": 0.45, "Fcl_EYE_Spread": 0.35,
+				"Fcl_MTH_Small": 0.25, "head_pitch": 0.02},
 		"ears": {"ear_up": 1.0, "ear_back": -0.7, "twitch": 0.7},
 		"blink": 0.8,
 		"beats": [{"every": [3.0, 7.0], "react": "ear_flick"}, {"every": [5.0, 10.0], "react": "tilt_switch"}],
@@ -61,17 +67,18 @@ const MOODS := {
 	# "zuerst ein einseitiges Grinsen, kurz darauf ein kleiner Fangzahn"
 	"scheming": {
 		"rise": 0.5,
-		"pose": {"VicSmirkL": [0.95, 0.0, 0.45], "VicFang": [1.0, 0.9, 0.22], "Fcl_EYE_Close": [0.24, 0.0, 0.4],
-				"Fcl_BRW_Angry": [0.22, 0.3, 0.5], "head_pitch": [-0.08, 0.0, 0.6], "gaze_y": [0.35, 0.0, 0.4],
-				"head_tilt": [-0.06, 0.2, 0.7]},
-		"ears": {"ear_up": 0.4, "ear_back": 0.35, "twitch": 0.8},
+		# Leans in, chin down, looking up from under her bangs: conspiratorial, not superior.
+		"pose": {"steeple": [1.0, 0.1, 0.6], "slouch": [0.25, 0.0, 0.8], "shoulders_up": [0.35, 0.0, 0.6], "VicSmirkL": [1.0, 0.0, 0.45], "VicFang": [1.0, 0.9, 0.22], "Fcl_EYE_Close": [0.34, 0.0, 0.4],
+				"Fcl_BRW_Angry": [0.4, 0.3, 0.5], "head_pitch": [-0.17, 0.0, 0.6], "gaze_y": [0.65, 0.0, 0.4],
+				"head_tilt": [-0.12, 0.2, 0.7], "head_yaw": [0.1, 0.2, 0.7], "body_lean": [0.1, 0.0, 0.8]},
+		"ears": {"ear_up": 0.3, "ear_back": 0.6, "twitch": 0.8},
 		"blink": 0.5,
 		"beats": [{"every": [6.0, 12.0], "react": "fang_flash"}],
 	},
 	# "weicht dem Blick aus und überspielt die Situation"
 	"embarrassed": {
 		"rise": 0.35,
-		"pose": {"gaze_x": [-0.9, 0.0, 0.15], "gaze_y": [-0.45, 0.0, 0.2], "head_yaw": [-0.32, 0.05, 0.45],
+		"pose": {"clasp_front": [1.0, 0.1, 0.5], "shoulders_up": [0.6, 0.0, 0.35], "gaze_x": [-0.9, 0.0, 0.15], "gaze_y": [-0.45, 0.0, 0.2], "head_yaw": [-0.32, 0.05, 0.45],
 				"head_pitch": [-0.08, 0.05, 0.45], "VicBlush": [0.85, 0.35, 1.6], "Fcl_BRW_Sorrow": 0.3,
 				"Fcl_MTH_Small": 0.3, "Fcl_EYE_Close": 0.12},
 		"ears": {"ear_up": -0.55, "ear_back": 0.55, "twitch": 0.6},
@@ -93,7 +100,7 @@ const MOODS := {
 	# "sucht unauffällig körperliche Nähe und tut so, als wäre das reiner Zufall"
 	"fond": {
 		"rise": 1.2,
-		"pose": {"relaxed": 0.45, "happy": 0.12, "VicBlush": [0.3, 0.6, 2.0], "head_tilt": 0.14,
+		"pose": {"clasp_back": [1.0, 0.2, 1.0], "relaxed": 0.45, "happy": 0.12, "VicBlush": [0.3, 0.6, 2.0], "head_tilt": 0.14,
 				"gaze_x": -0.35, "gaze_y": -0.1, "body_lean": 0.05, "Fcl_EYE_Close": 0.1},
 		"ears": {"ear_up": 0.75, "ear_back": -0.3, "twitch": 0.45},
 		"blink": 1.1,
@@ -103,16 +110,17 @@ const MOODS := {
 	# demonstrative superiority: "That's adorable. Wrong, obviously. But adorable."
 	"smug": {
 		"rise": 0.6,
-		"pose": {"VicSmirkL": 0.65, "VicSmirkR": 0.25, "relaxed": 0.3, "Fcl_EYE_Close": 0.25, "head_pitch": 0.12,
-				"head_tilt": -0.1, "head_yaw": 0.06},
-		"ears": {"ear_up": 0.5, "ear_back": 0.0, "twitch": 0.4},
+		# Leans back, chin high, looks down her nose at you, three-quarter turn.
+		"pose": {"hand_hip": [1.0, 0.0, 0.6], "slouch": -0.45, "VicSmirkL": 1.0, "VicSmirkR": 0.45, "relaxed": 0.3, "Fcl_EYE_Close": 0.38, "head_pitch": 0.26,
+				"head_tilt": -0.15, "head_yaw": 0.1, "body_yaw": 0.14, "body_lean": -0.08, "gaze_y": -0.35},
+		"ears": {"ear_up": 0.65, "ear_back": 0.0, "twitch": 0.4},
 		"blink": 0.7,
 		"beats": [{"every": [5.0, 10.0], "react": "fang_flash"}, {"every": [7.0, 14.0], "react": "glance"}],
 	},
 	# rare, genuine: she forgets to perform
 	"delighted": {
 		"rise": 0.35,
-		"pose": {"happy": [0.85, 0.0, 0.3], "VicFang": [0.35, 0.25, 0.3], "VicBlush": [0.2, 0.4, 1.0],
+		"pose": {"clasp_chin": [1.0, 0.0, 0.4], "shoulders_up": 0.4, "happy": [0.85, 0.0, 0.3], "VicFang": [0.35, 0.25, 0.3], "VicBlush": [0.2, 0.4, 1.0],
 				"head_tilt": 0.16, "head_pitch": 0.05, "body_lean": 0.04},
 		"ears": {"ear_up": 1.1, "ear_back": -0.4, "twitch": 0.9},
 		"blink": 1.0,
@@ -121,7 +129,7 @@ const MOODS := {
 	# the quiet castle moment; she never holds it long ("...whatever. I'm starving.")
 	"wistful": {
 		"rise": 2.2,
-		"pose": {"sad": 0.25, "Fcl_EYE_Close": 0.3, "gaze_x": -0.5, "gaze_y": -0.55, "head_pitch": -0.1,
+		"pose": {"slouch": 0.3, "sad": 0.25, "Fcl_EYE_Close": 0.3, "gaze_x": -0.5, "gaze_y": -0.55, "head_pitch": -0.1,
 				"head_yaw": -0.12, "head_tilt": 0.06},
 		"ears": {"ear_up": -1.0, "ear_back": 0.2, "twitch": 0.05},
 		"blink": 0.5,
@@ -129,7 +137,7 @@ const MOODS := {
 	},
 	"annoyed": {
 		"rise": 0.3,
-		"pose": {"angry": 0.3, "Fcl_BRW_Angry": 0.35, "Fcl_EYE_Close": 0.2, "Fcl_MTH_Angry": 0.3, "head_pitch": 0.05,
+		"pose": {"akimbo": [1.0, 0.0, 0.5], "slouch": -0.2, "angry": 0.3, "Fcl_BRW_Angry": 0.35, "Fcl_EYE_Close": 0.2, "Fcl_MTH_Angry": 0.3, "head_pitch": 0.05,
 				"head_yaw": -0.08},
 		"ears": {"ear_up": -0.2, "ear_back": 1.0, "twitch": 0.9},
 		"blink": 1.2,
@@ -137,7 +145,7 @@ const MOODS := {
 	},
 	"sleepy": {
 		"rise": 2.0,
-		"pose": {"relaxed": 0.3, "Fcl_EYE_Close": 0.62, "head_pitch": -0.12, "head_tilt": 0.18, "gaze_y": -0.3},
+		"pose": {"slouch": 0.45, "relaxed": 0.3, "Fcl_EYE_Close": 0.62, "head_pitch": -0.12, "head_tilt": 0.18, "gaze_y": -0.3},
 		"ears": {"ear_up": -0.85, "ear_back": 0.1, "twitch": 0.05},
 		"blink": 0.4,
 		"beats": [{"every": [6.0, 12.0], "react": "nod_off"}],

@@ -6,6 +6,9 @@ extends Node
 ## Run (fixed fps makes the timing exact and the run deterministic):
 ##   xvfb-run -a -s "-screen 0 1920x1080x24" godot --rendering-method gl_compatibility --fixed-fps 30 \
 ##     --path . res://tests/expression_capture.tscn -- --out=/abs/dir [--only=mood1,mood2]
+## --desktop: instead, one still per mood at the REAL on-screen size (her figure ~320 px, cropped
+##   1:1 from the overlay view, beats off, 3 s settled) and <out>/desktop_sheet.png side by side:
+##   the check that moods stay distinguishable at the size she actually has on the desktop.
 ## Output: <out>/<sequence>/f0000.jpg ... plus <out>/index.json (sequence, fps, per-frame values).
 ## tools/expression_sheets.py turns that into labeled contact strips and an MP4.
 
@@ -45,6 +48,7 @@ const SEQUENCES := [
 var _out := ""
 var _only := []
 var _seconds := SECONDS
+var _desktop := false
 
 
 func _ready() -> void:
@@ -53,6 +57,8 @@ func _ready() -> void:
 			_out = a.trim_prefix("--out=")
 		elif a.begins_with("--seconds="):
 			_seconds = float(a.trim_prefix("--seconds="))
+		elif a == "--desktop":
+			_desktop = true
 		elif a.begins_with("--only="):
 			_only = Array(a.trim_prefix("--only=").split(","))
 	if _out == "":
@@ -70,6 +76,9 @@ func _ready() -> void:
 	for i in 20:
 		await get_tree().process_frame
 
+	if _desktop:
+		await _desktop_sheet(vic, ex)
+		return
 	var sk: Skeleton3D = vic.model_info["skeleton"]
 	var head_y := vic.global_position.y + 1.3
 	if sk:
@@ -108,6 +117,52 @@ func _ready() -> void:
 	fa.store_string(JSON.stringify({"fps": FPS, "seconds": _seconds, "sequences": index}, "  "))
 	fa.close()
 	print("[capture] done -> %s" % _out)
+	get_tree().quit()
+
+
+func _desktop_sheet(vic: Node3D, ex: Node) -> void:
+	ex.set_beats_enabled(false)
+	var shots: Array[Image] = []
+	var names := []
+	for seq in SEQUENCES:
+		if seq[1] != "set_mood" or (not _only.is_empty() and not (seq[0] in _only)):
+			continue
+		ex.set_mood("composed", 1.0, "", true)
+		for i in 10:
+			await get_tree().process_frame
+		ex.callv(seq[1], seq[2])
+		for i in FPS * 3:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var img := get_viewport().get_texture().get_image()
+		img.convert(Image.FORMAT_RGBA8)
+		var hull: Rect2 = vic.hull()
+		var c := hull.get_center()
+		var r := Rect2i(Vector2i(int(c.x) - 110, int(hull.position.y) - 30), Vector2i(220, int(hull.size.y) + 60))
+		r = r.intersection(Rect2i(Vector2i.ZERO, img.get_size()))
+		var tile := Image.create(220, int(hull.size.y) + 60, false, Image.FORMAT_RGBA8)
+		tile.fill(BG)
+		tile.blend_rect(img.get_region(r), Rect2i(Vector2i.ZERO, r.size), Vector2i.ZERO)
+		tile.convert(Image.FORMAT_RGB8)
+		tile.save_png(_out.path_join("desktop_%s.png" % seq[0]))
+		shots.append(tile)
+		names.append(seq[0])
+	var w := 0
+	var h := 0
+	for t in shots:
+		w += t.get_width()
+		h = maxi(h, t.get_height())
+	var sheet := Image.create(maxi(w, 1), maxi(h, 1), false, Image.FORMAT_RGB8)
+	sheet.fill(BG)
+	var x := 0
+	for t in shots:
+		sheet.blit_rect(t, Rect2i(Vector2i.ZERO, t.get_size()), Vector2i(x, 0))
+		x += t.get_width()
+	sheet.save_png(_out.path_join("desktop_sheet.png"))
+	var fa := FileAccess.open(_out.path_join("desktop_order.json"), FileAccess.WRITE)
+	fa.store_string(JSON.stringify(names))
+	fa.close()
+	print("[capture] desktop sheet: %s" % [names])
 	get_tree().quit()
 
 

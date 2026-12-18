@@ -26,10 +26,11 @@ Eigenes Projekt. Muster aus FeymLuna/Fey dürfen übernommen werden, Code wird n
 - **Welt in Metern** (`OverlayManager.PX_PER_M`, px_to_world/world_to_px), sonst stimmt die Federphysik nicht (V-010).
 - `character/vic.gd`: Figur. Zustand in Desktop-Pixeln (`pos` = Punkt unter den Füßen). Schweben, Drift,
   Greifen/Ziehen, Klick-Hülle aus dem Skelett (V-006), Federn mit weltfestem Zentrum (V-010).
-- `character/expression/`: Ausdrucks-Controller (V-012). Stimmungen/Reaktionen als Daten in
+- `character/expression/`: Ausdrucks-Controller (V-030). Stimmungen/Reaktionen als Daten in
   `mood_library.gd`, drei Schichten, Ohren folgen `felt` (ehrlich), Gehirn-Schnittstelle `apply_brain`.
   Blush nur über `FaceRig` (godot-vrm-Spur zielt auf eine MToon-fremde Eigenschaft), nie zusätzlich koppeln.
-  Ohren und Blinzeln gehören dem Controller, nicht vic.gd.
+  Ohren und Blinzeln gehören dem Controller, nicht vic.gd. Komponiert auf die Clip-Pose (V-031), Gesten lösen
+  Body-Clips aus (`GESTURE_CLIPS`), sonst IK-Platzhalter. Lesbarkeit immer in Desktop-Größe prüfen (`--desktop`).
 - `character/model_loader.gd`: lädt `res://character/model/Victoria-Vane.vrm`, misst Größe, Platzhalter
   wenn es fehlt. Das VRM ist **nicht** in git (V-004), `tools/sync-model.cmd` holt es.
 - `os_bridge/os_bridge.gd` (Autoload `OSBridge`): einzige Stelle für Win32, Mock ohne DLL.

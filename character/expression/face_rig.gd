@@ -15,7 +15,7 @@ extends RefCounted
 ## animations while the materials are still StandardMaterial3D and only converts them to MToon
 ## afterwards, so the baked blush track targets `uv1_offset`, which the final ShaderMaterial does not
 ## have. Played as is, the blush would stay invisible. We translate that one case to the MToon
-## parameter `_MainTex_ST` (see docs/decisions.md V-012). Nothing else may drive the blush in
+## parameter `_MainTex_ST` (see docs/decisions.md V-030). Nothing else may drive the blush in
 ## addition, or the offset would be applied twice.
 
 var _root: Node

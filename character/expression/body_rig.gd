@@ -14,18 +14,22 @@ extends RefCounted
 ##   gaze_x/y    -1..1, + = viewer's right / up (scaled to the model's own look range)
 ##   ear_up      -1..1, + = ears raised        ear_back -1..1, + = ears laid back, - = pricked forward
 ##   ear_l/ear_r extra raise per ear (flicks, asymmetry)
-##   arms_cross, nails  0..1 gesture weights
+##   slouch      + rounds the back forward, - chest out       shoulders_up 0..1 shrug
+##   <gesture>   0..1 weight of an arm gesture from GESTURES (arms_cross, nails, hand_hip, ...)
 
 const EAR_UP_RAD := 0.7
 const EAR_BACK_RAD := 0.75
 const EAR_TIP_SHARE := 0.6        # the tip bone adds this fraction on top of the base
 const NECK_SHARE := 0.35          # head turns are split over neck and head
+const SHOULDER_RAD := 0.22
 const SPINE_SHARE := 0.4          # body turns are split over spine and upper chest
 
 var _sk: Skeleton3D
 var _rest := {}   # bone -> [idx, parent rest global rot, local rest rot]
 var _look := {}
 var _arm_len := {}
+var _written := {}     # bone -> rotation we set last (to tell our own write from a fresh one below)
+var _frame_base := {}  # bone -> the base we composed on
 
 
 func bind(sk: Skeleton3D, look: Dictionary) -> void:
@@ -49,13 +53,17 @@ func has_bone(b: String) -> bool:
 	return _rest.has(b)
 
 
-func apply(c: Dictionary) -> void:
+func apply(c: Dictionary, dt := 0.0) -> void:
 	if _sk == null:
 		return
 	var by: float = c.get("body_yaw", 0.0)
 	var bl: float = c.get("body_lean", 0.0)
-	_set_delta("Spine", Quaternion(Vector3.UP, by * SPINE_SHARE) * Quaternion(Vector3.RIGHT, bl * 0.5))
-	_set_delta("UpperChest", Quaternion(Vector3.UP, by * (1.0 - SPINE_SHARE)) * Quaternion(Vector3.RIGHT, bl * 0.5))
+	var sl: float = c.get("slouch", 0.0)  # + rounds the back forward, - chest out
+	_set_delta("Spine", Quaternion(Vector3.UP, by * SPINE_SHARE) * Quaternion(Vector3.RIGHT, bl * 0.5 + sl * 0.15))
+	_set_delta("UpperChest", Quaternion(Vector3.UP, by * (1.0 - SPINE_SHARE)) * Quaternion(Vector3.RIGHT, bl * 0.5 + sl * 0.3))
+	var su: float = c.get("shoulders_up", 0.0)
+	_set_delta("LeftShoulder", Quaternion(Vector3.BACK, su * SHOULDER_RAD))
+	_set_delta("RightShoulder", Quaternion(Vector3.BACK, -su * SHOULDER_RAD))
 
 	var hy: float = c.get("head_yaw", 0.0)
 	var hp: float = c.get("head_pitch", 0.0)
@@ -67,7 +75,7 @@ func apply(c: Dictionary) -> void:
 
 	_ears(c)
 	_gaze(c.get("gaze_x", 0.0), c.get("gaze_y", 0.0))
-	_arms(c.get("arms_cross", 0.0), c.get("nails", 0.0))
+	_arms(c, dt)
 
 
 # ------------------------------------------------------------------ ears
@@ -101,50 +109,91 @@ func _gaze(x: float, y: float) -> void:
 		_sk.set_bone_pose_rotation(i, (h * n.inverse() * v).normalized())
 
 
-# ------------------------------------------------------------------ arms
+# ------------------------------------------------------------------ arms (gestures)
 
-## Targets are in the UpperChest frame (meters; +X her left, +Y up, +Z forward), so they follow her
-## when she turns. Poles say where the elbow goes.
-const CROSS := {
-	# left forearm in front, its hand reaching the right upper arm
-	"Left": {"hand": Vector3(-0.105, -0.07, 0.085), "pole": Vector3(0.4, -0.3, 0.25), "hand_rot": Vector3(0.0, 0.8, 0.0)},
-	# right forearm behind it, the hand tucked under the left upper arm
-	"Right": {"hand": Vector3(0.1, -0.09, 0.04), "pole": Vector3(-0.4, -0.3, 0.2), "hand_rot": Vector3(0.0, -0.8, 0.0)},
+## Procedural arm gestures, placeholders until real clips exist. Each gesture gives, per hand, an IK
+## target and an elbow pole in the UpperChest frame (meters; +X her left, +Y up, +Z forward, so they
+## turn with her), a wrist rotation in the T-pose frame (X twist, Y side bend, Z flex) and a finger
+## curl. A side that is missing stays free for other gestures. Gestures blend by weight per side.
+## A gesture the body animator has a clip for is listed in `overrides`: the controller then plays
+## the clip and this table is skipped for it.
+const GESTURES := {
+	# offended: left forearm in front reaching the right upper arm, right hand tucked under the left
+	"arms_cross": {
+		"Left": {"hand": Vector3(-0.105, -0.07, 0.085), "pole": Vector3(0.4, -0.3, 0.25), "rot": Vector3(0.0, 0.8, 0.0), "curl": 1.0},
+		"Right": {"hand": Vector3(0.1, -0.09, 0.04), "pole": Vector3(-0.4, -0.3, 0.2), "rot": Vector3(0.0, -0.8, 0.0), "curl": 1.0},
+	},
+	# bored: the right hand held up in front, fingers curled, she looks at her nails
+	"nails": {
+		"Right": {"hand": Vector3(-0.13, 0.06, 0.3), "pole": Vector3(-0.4, -0.5, 0.0), "rot": Vector3.ZERO, "curl": 1.05},
+	},
+	# smug: one hand on the hip, elbow out
+	"hand_hip": {
+		"Right": {"hand": Vector3(-0.15, -0.27, 0.0), "pole": Vector3(-0.6, -0.05, -0.15), "rot": Vector3(0.0, 0.0, 0.5), "curl": 0.35},
+	},
+	# annoyed: both hands on the hips
+	"akimbo": {
+		"Left": {"hand": Vector3(0.15, -0.27, 0.0), "pole": Vector3(0.6, -0.05, -0.15), "rot": Vector3(0.0, 0.0, -0.5), "curl": 0.35},
+		"Right": {"hand": Vector3(-0.15, -0.27, 0.0), "pole": Vector3(-0.6, -0.05, -0.15), "rot": Vector3(0.0, 0.0, 0.5), "curl": 0.35},
+	},
+	# skeptical: right hand at the chin, the left arm across holding that elbow
+	"chin": {
+		"Right": {"hand": Vector3(-0.02, 0.12, 0.15), "pole": Vector3(-0.25, -0.6, 0.15), "rot": Vector3(0.0, 0.0, 0.6), "curl": 0.8},
+		"Left": {"hand": Vector3(-0.09, -0.1, 0.12), "pole": Vector3(0.4, -0.35, 0.2), "rot": Vector3(0.0, 0.6, 0.0), "curl": 0.9},
+	},
+	# scheming: hands together in front of the chest, fingertips touching
+	"steeple": {
+		"Left": {"hand": Vector3(0.03, -0.02, 0.2), "pole": Vector3(0.5, -0.45, 0.0), "rot": Vector3(-0.6, 0.0, 0.5), "curl": 0.25},
+		"Right": {"hand": Vector3(-0.03, -0.02, 0.2), "pole": Vector3(-0.5, -0.45, 0.0), "rot": Vector3(-0.6, 0.0, -0.5), "curl": 0.25},
+	},
+	# embarrassed / curious: hands together low in front, fidgeting
+	"clasp_front": {
+		"Left": {"hand": Vector3(0.025, -0.27, 0.13), "pole": Vector3(0.45, -0.2, -0.2), "rot": Vector3(0.0, 0.5, 0.0), "curl": 0.7},
+		"Right": {"hand": Vector3(-0.025, -0.27, 0.13), "pole": Vector3(-0.45, -0.2, -0.2), "rot": Vector3(0.0, -0.5, 0.0), "curl": 0.7},
+	},
+	# fond: hands clasped behind her back, the innocent "just standing here"
+	"clasp_back": {
+		"Left": {"hand": Vector3(0.04, -0.3, -0.14), "pole": Vector3(0.45, -0.1, 0.1), "rot": Vector3.ZERO, "curl": 0.6},
+		"Right": {"hand": Vector3(-0.04, -0.3, -0.14), "pole": Vector3(-0.45, -0.1, 0.1), "rot": Vector3.ZERO, "curl": 0.6},
+	},
+	# delighted: hands together under the chin
+	"clasp_chin": {
+		"Left": {"hand": Vector3(0.025, 0.12, 0.17), "pole": Vector3(0.4, -0.6, 0.0), "rot": Vector3(-0.4, 0.0, 0.4), "curl": 0.5},
+		"Right": {"hand": Vector3(-0.025, 0.12, 0.17), "pole": Vector3(-0.4, -0.6, 0.0), "rot": Vector3(-0.4, 0.0, -0.4), "curl": 0.5},
+	},
 }
-const NAILS := {"hand": Vector3(-0.13, 0.06, 0.3), "pole": Vector3(-0.4, -0.5, 0.0)}
-const NAILS_HAND_ROT := Vector3(0.0, 0.0, 0.0)   # palm toward her face, fingers up
-const NAILS_CURL := 1.05                           # finger curl (rad, spread over 3 joints)
+
+## gesture name -> true when a clip plays it instead (set by the controller)
+var overrides := {}
 
 
-func _arms(cross: float, nails: float) -> void:
-	cross = clampf(cross, 0.0, 1.0)
-	nails = clampf(nails, 0.0, 1.0)
-	if cross < 0.001 and nails < 0.001:
-		for side in ["Left", "Right"]:
-			_curl(side, 0.0)
-			if _rest.has(side + "Hand"):
-				_sk.set_bone_pose_rotation(_rest[side + "Hand"][0], _rest[side + "Hand"][2])
-		return
+func _arms(c: Dictionary, dt: float) -> void:
 	var chest := _chest()
 	for side in ["Left", "Right"]:
-		var w := cross
-		var target: Vector3
-		var pole: Vector3
-		var hand_rot := Vector3.ZERO
-		if side == "Right" and nails > 0.001:
-			# Looking at her nails wins over crossing for the right arm; blend between the two.
-			var k := nails / maxf(nails + cross, 0.001)
-			target = CROSS[side]["hand"].lerp(NAILS["hand"], k)
-			pole = CROSS[side]["pole"].lerp(NAILS["pole"], k)
-			hand_rot = CROSS[side]["hand_rot"].lerp(NAILS_HAND_ROT, k)
-			w = maxf(cross, nails)
-			_curl(side, NAILS_CURL * nails)
-		else:
-			target = CROSS[side]["hand"]
-			pole = CROSS[side]["pole"]
-			hand_rot = CROSS[side]["hand_rot"]
-			_curl(side, 1.0 * cross)
-		_ik(side, chest * target, chest * pole, hand_rot, w)
+		var tw := 0.0
+		var target := Vector3.ZERO
+		var pole := Vector3.ZERO
+		var rot := Vector3.ZERO
+		var curl := 0.0
+		for g: String in GESTURES:
+			if overrides.has(g) or not GESTURES[g].has(side):
+				continue
+			var w := clampf(float(c.get(g, 0.0)), 0.0, 1.0)
+			if w < 0.001:
+				continue
+			var spec: Dictionary = GESTURES[g][side]
+			tw += w
+			target += spec["hand"] * w
+			pole += spec["pole"] * w
+			rot += spec["rot"] * w
+			curl += float(spec["curl"]) * w
+		if tw < 0.001:
+			_curl(side, 0.0)
+			if _rest.has(side + "Hand"):  # nobody below may pose the hand: hand it back its base
+				_write(_rest[side + "Hand"][0], _base(_rest[side + "Hand"][0]))
+			continue
+		_curl(side, curl / tw * minf(tw, 1.0))
+		_ik(side, chest * (target / tw), chest * (pole / tw), rot / tw, minf(tw, 1.0))
 
 
 func _chest() -> Transform3D:
@@ -196,8 +245,7 @@ func _ik(side: String, target: Vector3, pole: Vector3, hand_rot: Vector3, w: flo
 
 	_blend(iu, u_local, w)
 	_blend(il, l_local, w)
-	# vic.gd never poses the hands, so blend them from rest, not from last frame's result
-	_sk.set_bone_pose_rotation(ih, _sk.get_bone_rest(ih).basis.get_rotation_quaternion().slerp(h_local.normalized(), w))
+	_write(ih, _base(ih).slerp(h_local.normalized(), clampf(w, 0.0, 1.0)))
 
 
 ## Unit direction from bone i to its child c, expressed in bone i's own rest frame.
@@ -220,8 +268,7 @@ func _arc(from: Vector3, to: Vector3) -> Quaternion:
 
 
 func _blend(i: int, q: Quaternion, w: float) -> void:
-	var cur := _sk.get_bone_pose_rotation(i)
-	_sk.set_bone_pose_rotation(i, cur.slerp(q.normalized(), clampf(w, 0.0, 1.0)).normalized())
+	_write(i, _base(i).slerp(q.normalized(), clampf(w, 0.0, 1.0)))
 
 
 const FINGERS := ["Index", "Middle", "Ring", "Little"]
@@ -240,13 +287,32 @@ func _curl(side: String, amount: float) -> void:
 
 # ------------------------------------------------------------------ helpers
 
-## Set a bone to its rest pose rotated by `delta` (axes in the parent's rest frame).
+## Rotate a bone by `delta` (axes in the parent's rest frame) on top of its BASE pose: whatever the
+## layers below set this frame (body clip, vic.gd's float additives), or rest if nobody did.
 func _set_delta(bone: String, delta: Quaternion) -> void:
 	var j: Array = _rest.get(bone, [])
 	if j.is_empty():
 		return
 	var space: Quaternion = j[1]
-	_sk.set_bone_pose_rotation(j[0], (space.inverse() * delta * space * j[2]).normalized())
+	_write(j[0], space.inverse() * delta * space * _base(j[0]))
+
+
+## The pose the layers BELOW this one gave bone i this frame. If the bone still holds exactly what we
+## wrote last frame, nobody below touched it (no clip track, no additive): reuse last frame's base
+## instead of stacking our own offset on itself. Otherwise it is a fresh pose from below.
+func _base(i: int) -> Quaternion:
+	var cur := _sk.get_bone_pose_rotation(i)
+	if _written.has(i) and _frame_base.has(i) and cur.is_equal_approx(_written[i]):
+		return _frame_base[i]
+	_frame_base[i] = cur
+	_written.erase(i)
+	return cur
+
+
+func _write(i: int, q: Quaternion) -> void:
+	q = q.normalized()
+	_sk.set_bone_pose_rotation(i, q)
+	_written[i] = _sk.get_bone_pose_rotation(i)
 
 
 func _gpos_rest(bone: String) -> Variant:

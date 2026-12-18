@@ -125,7 +125,7 @@ Explosion zurück, nach 1,5 s unter 1 cm. `tests/motion_capture.tscn` rendert da
 
 Feym fand den Tray-Eintrag nicht. Rechtsklick auf Vic öffnet jetzt dasselbe Menü mit "Vic beenden".
 
-## V-012 Ausdrucks-Controller: Stimmungen als Körpersprache (2026-12-18)
+## V-030 Ausdrucks-Controller: Stimmungen als Körpersprache (2026-12-18)
 
 **Was:** `character/expression/` übersetzt benannte Stimmungen in Gesicht, Kopf, Blick, Ohren und zwei
 Gesten. Spezifikation ist der Abschnitt "Verhalten und Körpersprache" der Charakterbibel.
@@ -173,6 +173,28 @@ nebeneinander, 30 fps, deterministisch), `tools/expression_sheets.py` macht dara
 Im Windows-Screenshot hat Vic einen hellen, gezackten Rand. Vermutung: Godot liefert Farbe mit geradem Alpha,
 DWM erwartet vormultipliziertes Alpha; halbtransparente Kantenpixel (MSAA) werden dadurch aufgehellt. Prüfen
 braucht einen kurzen Start unter Windows (A/B: MSAA aus vs. an). Erst wenn Feyms Rechner Luft hat.
+
+## V-031 Silhouette statt Gesicht, Anbindung an die Körper-Clips (2026-12-18)
+
+**Befund (gemessen):** In echter Desktop-Größe (Figur ~320 px, Gesicht ~40 px) sahen composed, smug,
+scheming, skeptical, curious, fond und embarrassed praktisch gleich aus; nur "offended" (Arme, Drehung) war
+erkennbar. Gesichtswerte allein reichen nicht. `tests/expression_capture.tscn -- --desktop` rendert seither
+jede Stimmung 1:1 aus der Overlay-Ansicht nebeneinander, das ist die Prüfung.
+**Was:** Jede Stimmung hat jetzt eine eigene Silhouette: Haltungskanäle `slouch` (Rücken rund / Brust raus) und
+`shoulders_up`, dazu Armgesten (smug: Hand an der Hüfte, zurückgelehnt, Kinn hoch; scheming: Hände vor der
+Brust, vorgebeugt, Blick von unten; skeptical: Hand am Kinn, Kopf zurück und schief, ein Auge enger, weil die
+Stirnfransen die Braue verdecken; embarrassed: Hände unten zusammen, Schultern hoch; fond: Hände hinter dem
+Rücken; delighted: Hände unter dem Kinn; annoyed: beide Hände an den Hüften). Gesichtswerte kräftiger.
+**Körper-Clips (V-014, body_animator.gd):** Reihenfolge pro Frame: Clip-Pose, dann vic.gds Schwebe-Additive,
+dann der Ausdruck. `body_rig.gd` komponiert deshalb auf die Pose der Schichten darunter statt auf die
+Ruhepose; hält ein Knochen noch genau den eigenen Wert vom letzten Frame, hat ihn niemand darunter gesetzt,
+dann gilt die Basis vom letzten Frame (sonst würde sich der Versatz aufstapeln). Gestenkanäle lösen
+`body.play(clip)` aus, sobald der Animator einen passenden Clip hat (`GESTURE_CLIPS`, Kandidatennamen, erster
+vorhandener gewinnt), sonst bleibt der IK-Platzhalter. Die Eigen-Beats des Animators laufen nur in der
+Ruhestimmung. Das Ohr-Idle aus vic.gd ist raus, die Ohren gehören dem Ausdruck.
+**Offen:** Die Gesten-Clips sind Einmal-Clips und blenden nach dem Ende zurück ins Idle. Für Stimmungen, die
+eine Geste halten (beleidigt: Arme bleiben verschränkt), braucht der Animator ein Halten am letzten Frame bis
+`stop_gesture()`. Bis dahin hält nur der IK-Platzhalter.
 
 ## V-014 Körper über echte Mocap-Clips, nicht von Hand (2026-12-18)
 
