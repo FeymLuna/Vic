@@ -3,10 +3,11 @@ extends Node3D
 ## and dropped anywhere (including onto another monitor).
 ##
 ## State lives in desktop pixels (`pos` = the point under her feet, Godot logical coordinates);
-## the node's 3D position is derived from it (world.y = -pixel.y). This node owns the model's
+## the node's 3D position is derived from it via OverlayManager.px_to_world (world is in meters). This node owns the model's
 ## placement and the procedural idle; later systems (mood, LLM brain, clips) hook in on top.
 
 const ModelLoader := preload("res://character/model_loader.gd")
+const Overlay := preload("res://core/overlay/overlay_manager.gd")
 
 const TARGET_HEIGHT_PX := 320.0   # on-screen height at 100 % scale; tune after first look
 const HOVER_PX := 34.0            # how far her feet float above `pos`
@@ -35,7 +36,7 @@ var model_info: Dictionary
 
 var _model: Node3D
 var _skel: Skeleton3D
-var _px_per_unit := 1.0
+var _model_scale := 1.0  # model meters -> world meters (close to 1: physics stays real)
 var _t := 0.0
 var _grabbed := false
 var _grab_offset := Vector2.ZERO
@@ -59,15 +60,16 @@ func _ready() -> void:
 	model_info = ModelLoader.load_model()
 	_model = model_info["root"]
 	_skel = model_info["skeleton"]
-	_px_per_unit = TARGET_HEIGHT_PX / float(model_info["height"])
+	_model_scale = TARGET_HEIGHT_PX / Overlay.PX_PER_M / float(model_info["height"])
 	var pivot := Node3D.new()
 	pivot.name = "Pivot"
 	add_child(pivot)
 	pivot.add_child(_model)
-	_model.scale = Vector3.ONE * _px_per_unit
-	_model.position.y = -float(model_info["feet_y"]) * _px_per_unit  # feet at the node origin
+	_model.scale = Vector3.ONE * _model_scale
+	_model.position.y = -float(model_info["feet_y"]) * _model_scale  # feet at the node origin
 	_cache_rest()
 	_idle_pose()
+	_anchor_springs_in_world()
 	_find_blink()
 
 	var r: Rect2 = overlays.screen_rect(0)
@@ -78,9 +80,9 @@ func _ready() -> void:
 	add_child(_drift_timer)
 	_drift_timer.start(randf_range(4.0, 8.0))
 	overlays.topology_changed.connect(_on_topology_changed)
-	print("[Vic] model %s, height %.2f units, scale %.1f px/unit, %d meshes, skeleton %s" % [
+	print("[Vic] model %s, height %.2f m, scale %.3f, %d meshes, skeleton %s" % [
 		"PLACEHOLDER" if model_info["placeholder"] else ModelLoader.MODEL_PATH,
-		model_info["height"], _px_per_unit, model_info["meshes"].size(),
+		model_info["height"], _model_scale, model_info["meshes"].size(),
 		"%d bones" % _skel.get_bone_count() if _skel else "none"])
 
 
@@ -103,7 +105,7 @@ func _process(dt: float) -> void:
 	var bob := sin(_t * TAU * BOB_HZ) * BOB_PX + sin(_t * TAU * BOB2_HZ + 1.3) * BOB2_PX
 	var sway := sin(_t * TAU * SWAY_HZ + 0.7) * SWAY_PX
 	var lift := 0.0 if _grabbed else HOVER_PX
-	position = Vector3(pos.x + sway, -(pos.y - lift - bob), 0.0)
+	position = Overlay.px_to_world(Vector2(pos.x + sway, pos.y - lift - bob))
 	var target_lean := clampf(-_vel.x * LEAN_PER_SPEED, -LEAN_MAX, LEAN_MAX)
 	_lean = lerpf(_lean, target_lean, 1.0 - exp(-dt * 5.0))
 	rotation.z = _lean + sin(_t * TAU * 0.13) * 0.02
@@ -145,9 +147,9 @@ func hull() -> Rect2:
 			var i := _skel.find_bone(b)
 			if i >= 0:
 				var g := _skel.global_transform * _skel.get_bone_global_pose(i).origin
-				pts.append(Vector2(g.x, -g.y))
+				pts.append(Overlay.world_to_px(g))
 	if pts.size() < 3:  # placeholder or unusual rig: a body band
-		var feet := Vector2(position.x, -position.y)
+		var feet := Overlay.world_to_px(position)
 		_hull = Rect2(feet.x - TARGET_HEIGHT_PX * 0.2, feet.y - TARGET_HEIGHT_PX, TARGET_HEIGHT_PX * 0.4, TARGET_HEIGHT_PX)
 		return _hull
 	var r := Rect2(pts[0], Vector2.ZERO)
@@ -195,6 +197,22 @@ func _on_topology_changed() -> void:
 	if overlays.screen_at(pos) < 0:
 		var r: Rect2 = overlays.screen_rect(0)
 		pos = _clamp_to_screen(r.get_center(), 0)
+
+
+# ------------------------------------------------------------------ physics
+
+## godot-vrm simulates springs in the SKELETON's space when the model sets no center, so moving
+## the whole character (hover, drift, drag) never reaches the hair: it moves along rigidly. Giving
+## it a world-fixed center makes the simulation world-space, so inertia and drag show. V-010.
+func _anchor_springs_in_world() -> void:
+	if not ("default_springbone_center" in _model):
+		return  # placeholder or a non-VRM model
+	var anchor := Node3D.new()
+	anchor.name = "SpringWorldAnchor"
+	anchor.top_level = true  # ignores Vic's transform: stays at the world origin
+	add_child(anchor)
+	_model.set("default_springbone_center", anchor)
+	_model.set("override_springbone_center", true)
 
 
 # ------------------------------------------------------------------ procedural idle

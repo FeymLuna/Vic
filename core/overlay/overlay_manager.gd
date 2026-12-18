@@ -1,10 +1,13 @@
 extends Node
 ## OverlayManager: one invisible overlay window per monitor.
 ##
-## Coordinate convention: 1 world unit == 1 virtual-desktop pixel (Godot's logical screen
-## coordinates), world.y == -pixel.y. Each overlay has an orthographic camera that looks down -Z
-## at exactly its monitor's rect, so a figure placed at desktop pixel (x, y) shows up there on
-## whichever monitor holds that point, and straddles two monitors seamlessly.
+## Coordinate convention: the 3D world is in METERS so physics (VRM spring bones: gravity,
+## inertia, colliders) behaves like the model was authored. PX_PER_M desktop pixels (Godot's
+## logical screen coordinates) make one meter; world = (px.x, -px.y) / PX_PER_M. Each overlay has
+## an orthographic camera that looks down -Z at exactly its monitor's rect, so a figure placed at
+## desktop pixel (x, y) shows up there on whichever monitor holds that point, and straddles two
+## monitors seamlessly. (v0.1 used 1 unit == 1 px and scaled the model ~194x, which made gravity
+## and inertia ~194x too weak: the springs never moved. V-010.)
 ##
 ## Hard-won rules carried over from Fey (see docs/decisions.md V-003):
 ## - Window flags are set once at creation, never toggled at runtime (Godot #91588).
@@ -17,6 +20,7 @@ extends Node
 ##   (capped at FPS_CAP); while she straddles two monitors the faster one wins.
 
 signal topology_changed
+signal figure_right_clicked(screen_pos: Vector2i)  # right-click on Vic -> the app shows its menu
 
 const CLICK_POLL_HZ := 25.0
 const TOPOLOGY_POLL_S := 2.0
@@ -24,6 +28,9 @@ const TOPOLOGY_POLL_S := 2.0
 ## 240 while costing a quarter of the GPU time next to the local LLM later. Raise to test.
 const FPS_CAP := 60
 const MSAA := Viewport.MSAA_2X
+## Desktop pixels per world meter. Vic's on-screen size comes from vic.gd TARGET_HEIGHT_PX; this
+## only fixes the unit, so keep it near her real scale (her model is ~1.65 m for ~320 px).
+const PX_PER_M := 200.0
 
 ## One entry per monitor: {screen, window, window_id, hwnd, rect, camera}
 var overlays: Array[Dictionary] = []
@@ -102,11 +109,11 @@ func _build_overlays() -> void:
 
 		var cam := Camera3D.new()
 		cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-		cam.size = maxf(1.0, rect.size.y)  # ortho height == window height -> 1 unit == 1 px
-		cam.near = 1.0
-		cam.far = 4000.0
+		cam.size = maxf(1.0, rect.size.y) / PX_PER_M  # ortho height == window height in meters
+		cam.near = 0.05
+		cam.far = 40.0
 		var c := Vector2(rect.position) + Vector2(rect.size) * 0.5
-		cam.position = Vector3(c.x, -c.y, 2000.0)
+		cam.position = Vector3(c.x / PX_PER_M, -c.y / PX_PER_M, 20.0)
 		if s == 0:
 			add_child(cam)
 		else:
@@ -162,6 +169,11 @@ func _on_window_input(event: InputEvent) -> void:
 	if figure == null or not (event is InputEventMouseButton):
 		return
 	var mb := event as InputEventMouseButton
+	if mb.button_index == MOUSE_BUTTON_RIGHT and mb.pressed:
+		var at := DisplayServer.mouse_get_position()
+		if figure.hull().has_point(Vector2(at)):
+			figure_right_clicked.emit(at)
+		return
 	if mb.button_index != MOUSE_BUTTON_LEFT:
 		return
 	if mb.pressed and figure.hull().has_point(Vector2(DisplayServer.mouse_get_position())):
@@ -202,6 +214,14 @@ func _update_fps() -> void:
 
 
 # ------------------------------------------------------------------ geometry services
+
+static func px_to_world(px: Vector2) -> Vector3:
+	return Vector3(px.x / PX_PER_M, -px.y / PX_PER_M, 0.0)
+
+
+static func world_to_px(w: Vector3) -> Vector2:
+	return Vector2(w.x * PX_PER_M, -w.y * PX_PER_M)
+
 
 func screen_at(px: Vector2) -> int:
 	for o in overlays:

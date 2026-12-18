@@ -41,6 +41,8 @@ func _ready() -> void:
 	_check(not vic.is_grabbed(), "release works")
 	_check(ov.screen_rect(vic.current_screen()).has_point(vic.pos), "she stays inside her monitor")
 
+	await _check_springs(vic)
+
 	var info: Dictionary = vic.model_info
 	print("--- model report ---")
 	print("placeholder: ", info["placeholder"])
@@ -69,6 +71,57 @@ func _ready() -> void:
 	print("materials by kind: ", mats)
 	print("--- %s (%d failure(s)) ---" % ["PASS" if _fails == 0 else "FAIL", _fails])
 	get_tree().quit(1 if _fails > 0 else 0)
+
+
+## Springs must react to motion: jerk her sideways and watch a hair tip in the head's frame.
+func _check_springs(vic: Node3D) -> void:
+	var sk: Skeleton3D = vic.model_info["skeleton"]
+	if sk == null or vic.model_info["placeholder"]:
+		return
+	var head := sk.find_bone("Head")
+	var tips := ["Vic_Wave_0_5", "Vic_Bun_L_End", "Vic_Wave_3_5"].map(func(b): return sk.find_bone(b)).filter(func(i): return i >= 0)
+	if head < 0 or tips.is_empty():
+		print("  skip springs (no known spring tips in this model)")
+		return
+	vic._drift_timer.stop()
+	vic._drift_t = -1.0
+	# Modifier (spring) results only exist while the skeleton applies them, so sample them in
+	# skeleton_updated; outside it Godot hands back the pre-modifier pose.
+	var samples: Array = []
+	var sampler := func(): samples.append(_tip_offsets(sk, head, tips))
+	sk.skeleton_updated.connect(sampler)
+	for f in 30:
+		await get_tree().process_frame
+	var rest: Array = samples[-1] if not samples.is_empty() else _tip_offsets(sk, head, tips)
+	samples.clear()
+	var start: Vector2 = vic.pos
+	for f in 90:
+		# 0.25 s sideways sweep of 300 px, then hold: a quick drag
+		vic.pos = start + Vector2(300.0 * clampf(f / 15.0, 0.0, 1.0), 0.0)
+		await get_tree().process_frame
+	sk.skeleton_updated.disconnect(sampler)
+	var max_dev := 0.0
+	for now in samples:
+		for i in now.size():
+			max_dev = maxf(max_dev, now[i].distance_to(rest[i]))
+	var series := PackedStringArray()
+	for now in samples:
+		var d := 0.0
+		for i in now.size():
+			d = maxf(d, now[i].distance_to(rest[i]))
+		series.append("%.2f" % d)
+	print("  spring tip deviation per frame: ", " ".join(series))
+	var settle := 0.0
+	for i in samples[-1].size():
+		settle = maxf(settle, samples[-1][i].distance_to(rest[i]))
+	_check(max_dev > 0.02, "spring bones swing on a drag (max tip deviation %.3f m)" % max_dev)
+	_check(max_dev < 1.2 and not is_nan(max_dev), "springs stay sane (no explosion, max %.3f m)" % max_dev)
+	_check(settle < 0.05, "springs settle after the drag (%.3f m off rest)" % settle)
+
+
+func _tip_offsets(sk: Skeleton3D, head: int, tips: Array) -> Array:
+	var h := sk.get_bone_global_pose(head)
+	return tips.map(func(t): return h.affine_inverse() * sk.get_bone_global_pose(t).origin)
 
 
 func _check(ok: bool, what: String) -> void:

@@ -31,4 +31,5 @@ func _ready() -> void:
 	var tray: Node = TrayScript.new()
 	tray.name = "Tray"
 	add_child(tray)
+	overlays.figure_right_clicked.connect(tray.show_menu_at)
 	print("[VicApp] up: %d overlay(s), native bridge: %s" % [overlays.overlays.size(), OSBridge.is_native()])

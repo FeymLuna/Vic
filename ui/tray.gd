@@ -1,25 +1,35 @@
 extends Node
-## Tray icon with the only way to quit (the overlays never take focus, so no hotkeys).
+## Tray icon + the quit menu. The overlays never take focus, so there are no hotkeys: quitting
+## goes through this menu, reachable from the tray icon AND by right-clicking Vic herself.
 
 const ICON_SIZE := 32
+const ID_QUIT := 0
+
+var _menu: PopupMenu
 
 
 func _ready() -> void:
+	_menu = PopupMenu.new()
+	_menu.add_item("Vic beenden", ID_QUIT)
+	_menu.id_pressed.connect(_on_menu)
+	add_child(_menu)
 	if not DisplayServer.has_feature(DisplayServer.FEATURE_STATUS_INDICATOR):
-		return  # headless / unsupported platform
-	var menu := PopupMenu.new()
-	menu.add_item("Vic beenden", 0)
-	menu.id_pressed.connect(_on_menu)
-	add_child(menu)
+		return  # headless / unsupported platform: right-click on Vic still works
 	var tray := StatusIndicator.new()
-	tray.tooltip = "Victoria Vane"
+	tray.tooltip = "Victoria Vane (Rechtsklick: Vic beenden)"
 	tray.icon = _make_icon()
 	add_child(tray)
-	tray.menu = tray.get_path_to(menu)
+	tray.menu = tray.get_path_to(_menu)
+
+
+## Open the menu at a desktop position (Godot logical screen coordinates).
+func show_menu_at(screen_pos: Vector2i) -> void:
+	_menu.position = screen_pos
+	_menu.popup()
 
 
 func _on_menu(id: int) -> void:
-	if id == 0:
+	if id == ID_QUIT:
 		get_tree().quit()
 
 

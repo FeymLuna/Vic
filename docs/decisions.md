@@ -105,3 +105,28 @@ Smoke-Test grün, Render unter Xvfb korrekt, Hülle 138 x 356 px.
   Kopplung aus Chattys `Victoria.gd` NICHT zusätzlich laufen, sonst wird der Versatz doppelt gesetzt.
 - Lizenz-Metadaten: onlyAuthor, personalNonProfit, allowRedistribution=false, modification=prohibited. Bestätigt
   V-004: das VRM gehört nicht ins Repo.
+
+## V-010 Welt in Metern, Federn im Weltraum (2026-12-18)
+
+**Befund (Feym, erster Windows-Test):** Transparenz, Klick-Durchlass und Ziehen gehen, aber nichts schwingt,
+"starre Puppe". Gemessen im Container: eine Haarspitze bewegte sich bei einem schnellen Ziehen um 3 mm.
+**Ursachen:**
+1. godot-vrm rechnet die Federn im Raum des Skeletts, wenn das Modell kein Zentrum setzt. Bewegt sich die
+   ganze Figur (Schweben, Drift, Ziehen), bewegt sich das Haar starr mit. Das war der Hauptgrund.
+2. v0.1 rechnete 1 Welteinheit = 1 Pixel und skalierte das Modell ~194-fach. Schwerkraft und Trägheit der
+   Federn sind in Metern definiert und wären damit ~194-fach zu schwach gewesen.
+**Was:** Die 3D-Welt ist jetzt in Metern (`OverlayManager.PX_PER_M = 200`), die Kameras skalieren, das Modell
+läuft mit Maßstab ~0,97. Vic setzt einen weltfesten Anker als Feder-Zentrum
+(`default_springbone_center` + `override_springbone_center`).
+**Beleg:** Smoke-Test zieht Vic in 0,25 s um 300 px: Haarspitze schwingt bis 0,81 m nach, kehrt ohne
+Explosion zurück, nach 1,5 s unter 1 cm. `tests/motion_capture.tscn` rendert das als Bildstreifen.
+
+## V-011 Ausschalter per Rechtsklick (2026-12-18)
+
+Feym fand den Tray-Eintrag nicht. Rechtsklick auf Vic öffnet jetzt dasselbe Menü mit "Vic beenden".
+
+## Offen: heller Saum an der Silhouette (Hypothese, nicht getestet)
+
+Im Windows-Screenshot hat Vic einen hellen, gezackten Rand. Vermutung: Godot liefert Farbe mit geradem Alpha,
+DWM erwartet vormultipliziertes Alpha; halbtransparente Kantenpixel (MSAA) werden dadurch aufgehellt. Prüfen
+braucht einen kurzen Start unter Windows (A/B: MSAA aus vs. an). Erst wenn Feyms Rechner Luft hat.
