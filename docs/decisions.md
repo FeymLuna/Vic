@@ -125,37 +125,6 @@ Explosion zurück, nach 1,5 s unter 1 cm. `tests/motion_capture.tscn` rendert da
 
 Feym fand den Tray-Eintrag nicht. Rechtsklick auf Vic öffnet jetzt dasselbe Menü mit "Vic beenden".
 
-## V-012 Eigenleben als Zustandsmodell, LLM nur als Stimme (2026-12-18)
-
-**Was:** `core/life/` (siehe `docs/eigenleben.md`): Uhr, Launen, Aktivitäten, Vertrautheit, Sprechregeln und
-Bemerkungsgedächtnis sind deterministischer Code mit Zufall aus einem RNG. Das Gehirn bekommt pro Initiative ein
-Thema und einen Kontextblock und liefert nur die Worte.
-**Warum:** Fey legte Rhythmus und Entscheidung ins LLM (Prompt-Zeilen, Herzschlag alle 14 bis 34 s). Der
-Gemma-Test vom 2026-12-18 zeigt: Ton ja, aber Beispiele kopiert, Lieblingswörter wiederholt. Je weniger das Modell
-entscheiden muss, desto konsistenter bleibt sie, und sie lebt weiter, wenn das LLM langsam oder aus ist.
-**Übernommen aus Fey:** autonome Stimmung (D-046), keine harten Trigger aus Nutzer-Eingaben (D-059),
-Gedankenstrich-Verbot (D-113). **Bewusst anders:** Profil-Überschreiben durch das LLM (D-066/068) ersetzt durch
-Einzeldatensätze; Familiarity aus Start und Klicks ersetzt durch freiwillige Zuwendung; fester Schweige-Timer
-(D-083) ersetzt durch Budget, Stolz-Sperre und benannte Schweigegründe.
-**Beleg:** `tests/life_test.gd` 72/72, `tests/life_sim.gd` 150 Tage je Profil, Smoke-Test PASS.
-**Offen:** Sensoren in VicOS (Leerlauf, Vordergrund, Vollbild, Musik); Anbindung Gehirn und Körper; Live-Gefühl.
-
-## V-013 Wecker 20:45: Profil "wach unter Protest" (entschieden, Feym 2026-12-18)
-
-**Was:** Vic bleibt nachtaktiv, das Weckritual um 20:45 bleibt, tagsüber ist sie groggy wach, solange der Nutzer
-da ist, nickt je nach Vertrautheit ein (Stufe 0: 65 % der halben Stunden, Stufe 5: 5 %), Mittagsschlaf 14:00 bis
-15:30, gibt nach 20 Minuten ohne Nutzer auf.
-**Warum:** Einziger der drei Wege, bei dem ihre Anwesenheit selbst eine Aussage ist (sie bleibt für dich wach und
-würde es nie zugeben). Simuliert: 85 % der Schreibtischzeit wach, gegenüber 29 % (wörtlich) und 64 % (verankert).
-**Preis:** "groggy" prägt den Großteil der gemeinsamen Zeit (Eintönigkeitsrisiko), mehr Gehirn-Last am Tag,
-die Fiktion wird gedehnt. Alternativen gebaut, Wechsel über `LifeClock.profile`.
-
-## Offen: heller Saum an der Silhouette (Hypothese, nicht getestet)
-
-Im Windows-Screenshot hat Vic einen hellen, gezackten Rand. Vermutung: Godot liefert Farbe mit geradem Alpha,
-DWM erwartet vormultipliziertes Alpha; halbtransparente Kantenpixel (MSAA) werden dadurch aufgehellt. Prüfen
-braucht einen kurzen Start unter Windows (A/B: MSAA aus vs. an). Erst wenn Feyms Rechner Luft hat.
-
 ## V-014 Körper über echte Mocap-Clips, nicht von Hand (2026-12-18)
 
 **Entschieden (Feym):** Mixamo, Clips außerhalb des Repos. Bei Fey sind handgebaute Gesten gescheitert
@@ -173,3 +142,34 @@ T-Pose-Hände.
 30-fps-Takt (Xvfb, OpenGL), daraus MP4.
 **Offen:** schwebespezifischer Idle statt Steh-Idle, Vic-typische Gesten (Arme verschränken, Nägel
 betrachten) als Clips statt IK.
+
+## V-040 Eigenleben als Zustandsmodell, LLM nur als Stimme (2026-12-18)
+
+**Was:** `core/life/` (siehe `docs/eigenleben.md`): Uhr, Launen, Aktivitäten, Vertrautheit, Sprechregeln und
+Bemerkungsgedächtnis sind deterministischer Code mit Zufall aus einem RNG. Das Gehirn bekommt pro Initiative ein
+Thema und einen Kontextblock und liefert nur die Worte.
+**Warum:** Fey legte Rhythmus und Entscheidung ins LLM (Prompt-Zeilen, Herzschlag alle 14 bis 34 s). Der
+Gemma-Test vom 2026-12-18 zeigt: Ton ja, aber Beispiele kopiert, Lieblingswörter wiederholt. Je weniger das Modell
+entscheiden muss, desto konsistenter bleibt sie, und sie lebt weiter, wenn das LLM langsam oder aus ist.
+**Übernommen aus Fey:** autonome Stimmung (D-046), keine harten Trigger aus Nutzer-Eingaben (D-059),
+Gedankenstrich-Verbot (D-113). **Bewusst anders:** Profil-Überschreiben durch das LLM (D-066/068) ersetzt durch
+Einzeldatensätze; Familiarity aus Start und Klicks ersetzt durch freiwillige Zuwendung; fester Schweige-Timer
+(D-083) ersetzt durch Budget, Stolz-Sperre und benannte Schweigegründe.
+**Beleg:** `tests/life_test.gd` 72/72, `tests/life_sim.gd` 150 Tage je Profil, Smoke-Test PASS.
+**Offen:** Sensoren in VicOS (Leerlauf, Vordergrund, Vollbild, Musik); Anbindung Gehirn und Körper; Live-Gefühl.
+
+## V-041 Wecker 20:45: Profil "wach unter Protest" (entschieden, Feym 2026-12-18)
+
+**Was:** Vic bleibt nachtaktiv, das Weckritual um 20:45 bleibt, tagsüber ist sie groggy wach, solange der Nutzer
+da ist, nickt je nach Vertrautheit ein (Stufe 0: 65 % der halben Stunden, Stufe 5: 5 %), Mittagsschlaf 14:00 bis
+15:30, gibt nach 20 Minuten ohne Nutzer auf.
+**Warum:** Einziger der drei Wege, bei dem ihre Anwesenheit selbst eine Aussage ist (sie bleibt für dich wach und
+würde es nie zugeben). Simuliert: 85 % der Schreibtischzeit wach, gegenüber 29 % (wörtlich) und 64 % (verankert).
+**Preis:** "groggy" prägt den Großteil der gemeinsamen Zeit (Eintönigkeitsrisiko), mehr Gehirn-Last am Tag,
+die Fiktion wird gedehnt. Alternativen gebaut, Wechsel über `LifeClock.profile`.
+
+## Offen: heller Saum an der Silhouette (Hypothese, nicht getestet)
+
+Im Windows-Screenshot hat Vic einen hellen, gezackten Rand. Vermutung: Godot liefert Farbe mit geradem Alpha,
+DWM erwartet vormultipliziertes Alpha; halbtransparente Kantenpixel (MSAA) werden dadurch aufgehellt. Prüfen
+braucht einen kurzen Start unter Windows (A/B: MSAA aus vs. an). Erst wenn Feyms Rechner Luft hat.
