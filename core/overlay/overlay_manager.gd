@@ -59,23 +59,47 @@ func _add_timer(wait: float, cb: Callable) -> void:
 	t.start()
 
 
+## Light rig. MToon adds the shade colour for EVERY directional light, even from behind, so each extra
+## light flattens the toon look and a back light lifts the silhouette edge. Hence one key light plus an
+## ambient fill. A material fresnel rim was tried (V-015) and dropped: it milks out the satin and draws
+## exactly the bright edge we want to avoid. Values judged in gl_compatibility; Forward+ may need a nudge.
+const LIGHT_RIG := {
+	"ambient_color": Color(0.80, 0.72, 0.90),
+	"ambient_energy": 0.5,
+	"lights": [
+		{"from": Vector3(-1.2, 1.6, 2.2), "color": Color("fbf1f6"), "energy": 1.45},
+	],
+}
+
+var _env: Environment
+var _lights: Array[DirectionalLight3D] = []
+
+
 func _build_environment() -> void:
-	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0, 0, 0, 0)  # alpha 0 is what makes the overlay see-through
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.87, 0.75, 0.93)  # soft lavender fill (from the v0.2 demo)
-	env.ambient_light_energy = 0.6
+	_env = Environment.new()
+	_env.background_mode = Environment.BG_COLOR
+	_env.background_color = Color(0, 0, 0, 0)  # alpha 0 is what makes the overlay see-through
+	_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	var we := WorldEnvironment.new()
-	we.environment = env
+	we.environment = _env
 	add_child(we)
-	# Key light warm rose from the front, cool rim from behind. Tunable, not identity.
-	for spec in [[Vector3(-1, 2, 2), Color("ffdedc"), 0.95], [Vector3(1, 1, -1), Color("8bddff"), 1.3]]:
+	apply_light_rig(LIGHT_RIG)
+
+
+## Replaces the lights and ambient. Public so captures can compare rigs.
+func apply_light_rig(rig: Dictionary) -> void:
+	_env.ambient_light_color = rig["ambient_color"]
+	_env.ambient_light_energy = rig["ambient_energy"]
+	for l in _lights:
+		l.queue_free()
+	_lights.clear()
+	for spec in rig["lights"]:
 		var l := DirectionalLight3D.new()
 		add_child(l)
-		l.look_at_from_position(spec[0], Vector3.ZERO)
-		l.light_color = spec[1]
-		l.light_energy = spec[2]
+		l.look_at_from_position(spec["from"], Vector3.ZERO)
+		l.light_color = spec["color"]
+		l.light_energy = spec["energy"]
+		_lights.append(l)
 
 
 func _build_overlays() -> void:

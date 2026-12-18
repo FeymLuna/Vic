@@ -125,6 +125,12 @@ Explosion zurück, nach 1,5 s unter 1 cm. `tests/motion_capture.tscn` rendert da
 
 Feym fand den Tray-Eintrag nicht. Rechtsklick auf Vic öffnet jetzt dasselbe Menü mit "Vic beenden".
 
+## Offen: heller Saum an der Silhouette (Hypothese, nicht getestet)
+
+Im Windows-Screenshot hat Vic einen hellen, gezackten Rand. Vermutung: Godot liefert Farbe mit geradem Alpha,
+DWM erwartet vormultipliziertes Alpha; halbtransparente Kantenpixel (MSAA) werden dadurch aufgehellt. Prüfen
+braucht einen kurzen Start unter Windows (A/B: MSAA aus vs. an). Erst wenn Feyms Rechner Luft hat.
+
 ## V-014 Körper über echte Mocap-Clips, nicht von Hand (2026-12-18)
 
 **Entschieden (Feym):** Mixamo, Clips außerhalb des Repos. Bei Fey sind handgebaute Gesten gescheitert
@@ -142,6 +148,18 @@ T-Pose-Hände.
 30-fps-Takt (Xvfb, OpenGL), daraus MP4.
 **Offen:** schwebespezifischer Idle statt Steh-Idle, Vic-typische Gesten (Arme verschränken, Nägel
 betrachten) als Clips statt IK.
+
+## V-015 Licht: ein Key, Ambient, kein Gegenlicht (2026-12-18)
+
+**Befund:** MToon addiert für jedes gerichtete Licht die Schattenfarbe, auch für Licht von hinten. Das alte
+Gegenlicht (cyan, 1,3) machte die Figur flach und blass und hellt die Silhouettenkante auf. Das kann ein Teil
+des hellen Saums unter Windows sein (Hypothese neben dem Alpha-Thema aus V-011, nicht gemessen).
+**Was:** `OverlayManager.LIGHT_RIG`: ein Key von vorn links oben (fbf1f6, 1,45), Ambient lavendel 0,5.
+`apply_light_rig()` tauscht das Rig zur Laufzeit (später z. B. Tag/Nacht).
+**Verworfen:** Fresnel-Rim im MToon-Material. Macht den Satin milchig und zeichnet genau die helle Kante.
+**Prüfwerkzeug:** `tests/light_capture.tscn -- <zoom>` rendert alt gegen aktuell nebeneinander.
+**Offen:** Werte sind unter gl_compatibility beurteilt; Forward+/D3D12 rechnet linear mit Tonemapping und
+kann etwas anders aussehen. Beim nächsten ohnehin nötigen Windows-Blick mitprüfen.
 
 ## V-040 Eigenleben als Zustandsmodell, LLM nur als Stimme (2026-12-18)
 
@@ -167,9 +185,3 @@ da ist, nickt je nach Vertrautheit ein (Stufe 0: 65 % der halben Stunden, Stufe 
 würde es nie zugeben). Simuliert: 85 % der Schreibtischzeit wach, gegenüber 29 % (wörtlich) und 64 % (verankert).
 **Preis:** "groggy" prägt den Großteil der gemeinsamen Zeit (Eintönigkeitsrisiko), mehr Gehirn-Last am Tag,
 die Fiktion wird gedehnt. Alternativen gebaut, Wechsel über `LifeClock.profile`.
-
-## Offen: heller Saum an der Silhouette (Hypothese, nicht getestet)
-
-Im Windows-Screenshot hat Vic einen hellen, gezackten Rand. Vermutung: Godot liefert Farbe mit geradem Alpha,
-DWM erwartet vormultipliziertes Alpha; halbtransparente Kantenpixel (MSAA) werden dadurch aufgehellt. Prüfen
-braucht einen kurzen Start unter Windows (A/B: MSAA aus vs. an). Erst wenn Feyms Rechner Luft hat.
