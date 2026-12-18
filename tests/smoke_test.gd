@@ -18,6 +18,7 @@ var _fails := 0
 func _ready() -> void:
 	var app: Node = load("res://main.tscn").instantiate()
 	app.skip_single_instance = true  # a running Vic on the desktop must not skip the checks
+	app.start_brain = false          # brain_live_test covers the model; boot must not need it
 	add_child(app)
 	for i in 90:
 		await get_tree().process_frame
@@ -29,6 +30,8 @@ func _ready() -> void:
 	var ov: Node = app.overlays
 	_check(ov.overlays.size() >= 1, "at least one overlay")
 	_check(vic != null and vic.is_inside_tree(), "Vic is in the tree")
+	_check(app.brain != null and app.chat != null and app.bubble != null, "brain, chat box and bubble wired")
+	_check(app.brain.state() == "off", "brain idle when not started (state %s)" % app.brain.state())
 	var h: Rect2 = vic.hull()
 	_check(h.has_area(), "hull has area: %s" % h)
 	_check(h.size.y > VicScript.TARGET_HEIGHT_PX * 0.8 and h.size.y < VicScript.TARGET_HEIGHT_PX * 1.6, "hull height plausible (%.0f px)" % h.size.y)

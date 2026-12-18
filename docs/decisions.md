@@ -125,6 +125,79 @@ Explosion zurück, nach 1,5 s unter 1 cm. `tests/motion_capture.tscn` rendert da
 
 Feym fand den Tray-Eintrag nicht. Rechtsklick auf Vic öffnet jetzt dasselbe Menü mit "Vic beenden".
 
+## V-020 Gehirn: Gemma 4 12B im Prozess über llama.cpp (Feym, 2026-12-18)
+
+**Entschieden (Feym, Karte 2026-12-18):** Gehirn im Prozess, kein lokaler Server. Vorher gebaut und verworfen:
+llama-server als Kindprozess auf 127.0.0.1 (hätte eine Ausnahme von "keine Netzwerk-APIs" gebraucht).
+**Was:** GDExtension `VicBrain` (`os_bridge/vicbrain/`). Sie linkt llama.cpp **nicht**, sondern lädt die offiziellen
+Release-DLLs von llama.cpp b10621 (Vulkan, `tools\fetch-llama.ps1`, SHA-256 gepinnt) zur Laufzeit per
+`LoadLibraryExW`/`GetProcAddress`; im Repo liegen nur die passenden Header (MIT, `include/`). Folgen:
+- Build ohne Vulkan SDK und ohne llama.cpp-Build, gleicher Werkzeugsatz wie VicOS (MSVC + SCons + godot-cpp).
+- Fehlt die Laufzeit, die Erweiterung oder das Modell, ist das ein Zustand ("missing") mit Klartext im Chatfenster,
+  kein Ladefehler beim Start. Vic schwebt dann ohne Gehirn weiter.
+- Alle 35 benutzten Funktionen sind in Feyms vorhandener `llama.dll`/`ggml.dll` exportiert (per PE-Exporttabelle
+  geprüft). Header und DLLs müssen dieselbe Version haben, sonst passen die Strukturen nicht; deshalb der Pin.
+Ein Worker-Thread lädt, liest den Prompt ein und sampelt; GDScript (`core/brain/local_llm.gd`) holt Ereignisse per
+`poll()` ab, solange etwas läuft. Der Render-Thread wartet nie. Abbruch über Job-IDs (ein einfaches Flag würde von
+der nächsten Anfrage zurückgesetzt, bevor der alte Job es sieht). KV-Prefix wird zwischen Zügen wiederverwendet;
+dafür `swa_full=true` (voller Sliding-Window-Cache), sonst müsste Gemma bei jedem Zug das ganze Gespräch neu lesen.
+Sampler-Kette wie llama.cpp selbst: Logit-Bias, DRY, top-k, top-p, min-p, Temperatur; der Prompt wird in die
+Sampler-Historie gegeben, damit DRY auch ihn sieht.
+**Preis:** Ein Absturz im Modellcode reißt Vic mit (bei Fey zweimal passiert, D-084/D-098, dort in der Stimme).
+Kein Absturzschutz durch Prozessgrenze. Gegenmittel: die Release-DLLs sind dieselben, die im Gehirn-Test 204
+Antworten ohne Absturz liefen.
+**Zweiter Rechner (Feym, 2026-12-18):** erst standalone, eine ressourcensparende Remote-Variante später, wenn es sich
+bewährt hat. Dafür wäre ein eigener Transport nötig (mit fester Bind-Adresse, Schlüssel, Firewall-Regel auf eine
+Quelle, verschlüsselt); `brain.gd` hängt nur an der Schnittstelle von `local_llm.gd`, ein Remote-Transport kann sie
+später ersetzen.
+**VRAM:** gemessen 7,8 GB bei 8k Kontext, alle Schichten auf der GPU (Gehirn-Test, llama-server derselben Version).
+`gpu_layers` in brain.cfg lässt Schichten auf der CPU; die Faustregel in der Vorlage (etwa 0,15 GB pro Schicht von 48)
+ist hochgerechnet, nicht gemessen. `kv_type=q8_0` spart KV-Speicher. Was `swa_full` zusätzlich kostet, ist offen.
+
+## V-021 Gemma-Format nach Googles Doku, ohne eigenes BOS
+
+Gegengeprüft am 2026-12-18 (ai.google.dev Prompt-Formatting Gemma 4, Model Card google/gemma-4-12B-it, und das
+Chat-Template im Tokenizer von llama.cpp): Turns `<|turn>ROLLE\n ... <turn|>`, Rollen system/user/model. Ohne
+Thinking gibt Gemma 4 trotzdem einen leeren Thought-Block aus; der Prompt füllt ihn vor
+(`<|channel>thought\n<channel|>`), genau wie das offizielle Template. Frühere Gedanken kommen nie zurück in den
+Verlauf. Sampling laut Model Card: temp 1.0, top_p 0.95, top_k 64. **Korrektur zum Gehirn-Test:** das Testskript
+schrieb `<bos>` selbst, der Server setzte es zusätzlich (`add_bos_token=true`); das Server-Log warnte bei jeder
+Anfrage vor doppeltem BOS. Vic schreibt es nicht selbst, VicBrain tokenisiert mit `add_special`. Ob das doppelte BOS die Testergebnisse verzerrt hat,
+ist offen.
+
+## V-022 Sperre gegen kopierte Prompt-Sätze und Lieblingswörter
+
+**Befund aus dem Gehirn-Test:** Gemma kopiert Beispielsätze wörtlich ("The room was just unusually quiet" in 3
+von 4 langen Läufen, "I'm not going anywhere" mehrfach) und greift zu Krückenwörtern ("I suppose" 24 von 117).
+**Stand 2026-12-18, Feym:** Standard ist **Beobachten** (`guard_mode="observe"` in `brain.cfg`). Begründung von
+Feym: er hat noch nie mit Vic gesprochen und kann nicht beurteilen, was nervt; vorab wird kein Satz gesperrt, auch
+"You're late." nicht. Im Beobachtungsmodus prüft die Sperre jeden Satz und zählt Kopien und Krückenwörter
+(`user://logs/brain.jsonl`: `guard_hits`, `crutch`), blockiert aber nichts, drückt keine Wörter und lässt DRY aus.
+Der Prompt ist wieder Feyms brain-test v2, unverändert. `guard_mode="block"` schaltet alles unten ein, wenn echte
+Gespräche zeigen, dass es nötig ist; `off` schaltet die Sperre ganz ab. Das Gedankenstrich-Verbot ist keine
+Sperre im Sinne dieses Eintrags und bleibt immer an.
+**Was der Blockiermodus tut** (`core/brain/repetition_guard.gd`, Daten in `character/persona/voice_lines.json`):
+1. (Verworfen: Prompt v3 mit "verbrauchten" Beispielen. Zurück auf v2.)
+2. Vor dem Sampling: DRY-Sampler über den ganzen Kontext (bestraft lange Token-Folgen, die schon im Kontext stehen,
+   Prompt eingeschlossen), plus negativer Logit-Bias auf Krückenwörter, die sie in den letzten 4 Antworten benutzt
+   hat. Der Bias geht nur über Token-IDs, die nach dem Laden mit Gemmas eigenem Tokenizer aufgelöst werden, und nur, wenn das erste
+   Token mindestens 60 % des Worts trägt. Grund: llama.cpp drückt bei String-Bias jedes Teil-Token; bei Gemmas
+   Vokabular wäre "Tedious" = " Ted"+"ious" und "droll" = " d"+"roll", der Bias hätte jedes " d" getroffen.
+3. Beim Streamen, Satz für Satz, bevor ihn jemand sieht: 5 Wörter am Stück aus einer geschützten Zeile (Bibel,
+   alte Prompt-Beispiele) oder 6 Wörter am Stück aus ihren letzten 60 Antworten führen zum Abbruch. Die Antwort
+   wird ab dem letzten akzeptierten Satz fortgesetzt (vorgefüllt im Model-Turn), die markanten Wörter des
+   Treffers werden zusätzlich gedrückt. Höchstens 2 Versuche, dann endet die Antwort beim letzten sauberen Satz;
+   kam gar keiner durch, schweigt sie demonstrativ ("...").
+4. Gedächtnis über Sitzungen: nur Hashes ihrer 6-Gramme (`brain_fingerprints.bin`), kein Text. Fängt
+   "Lieblingsantworten" über Neustarts hinweg, ohne zu speichern, was gesagt wurde.
+**Belege:** Replay der 204 echten Antworten aus dem Gehirn-Test durch die Sperre (`tests/guard_replay.gd`):
+v1 7 von 117 Antworten gestoppt (2 Bibel-Kopien, 5 Wiederholungen zwischen Durchläufen), v2 13 von 87 (10 Kopien,
+davon 6 Mal "I'm not going anywhere", 3 Wiederholungen). Echtes llama.cpp im Prozess mit Testmodell:
+siehe `tests/brain_live_test.tscn` (Krückenwort und Gedankenstrich mit Bias auf null). Ob Gemma danach genauso gut klingt, ist auf echter Hardware
+offen: `tools\brain-eval.cmd` fährt den Testsatz einmal ohne und einmal mit Sperre.
+**Preis (nur Blockiermodus):** Eine Wiederholung kostet einen neuen Anlauf ab dem letzten Satz (bei 55 Token/s typisch unter einer
+Sekunde, nicht gemessen). Im Replay hätte jede 7. (v2) bis 17. (v1) Antwort einen Anlauf gebraucht.
+
 ## Offen: heller Saum an der Silhouette (Hypothese, nicht getestet)
 
 Im Windows-Screenshot hat Vic einen hellen, gezackten Rand. Vermutung: Godot liefert Farbe mit geradem Alpha,

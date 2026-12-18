@@ -37,6 +37,9 @@ const HULL_BONES := ["Head", "Neck", "Hips", "LeftHand", "RightHand", "LeftLower
 var overlays: Node  # core/overlay/overlay_manager.gd
 var pos := Vector2.ZERO
 var model_info: Dictionary
+## Last mood tag from the brain (smug, bored, curious, ...). Seam for body language: stored only,
+## nothing reacts to it yet; expressions, ears and clips hook in here later.
+var mood := "neutral"
 ## Real body clips (Mixamo); falls back to the procedural pose when no clips are synced.
 var body: Node
 
@@ -181,6 +184,10 @@ func screens_touched() -> PackedInt32Array:
 	if s.is_empty():
 		s.append(0)
 	return s
+
+
+func set_mood(m: String) -> void:
+	mood = m
 
 
 # ------------------------------------------------------------------ movement

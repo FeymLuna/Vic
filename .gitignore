@@ -10,13 +10,19 @@ export_credentials.cfg
 /character/model/*.png
 /character/model/*.png.import
 
+# Brain: the GGUF model never goes into git (7.7 GB, own licence terms), see V-020
+*.gguf
+
 # Local toolchain (tools/fetch-godot.ps1)
 /tools/godot/
+/tools/llama/
 
 # VicOS build output (os_bridge/vicos/build.cmd); the .gdextension is activated by the build
 /os_bridge/bin/
 /os_bridge/vicos.gdextension
 /os_bridge/vicos.gdextension.uid
+/os_bridge/vicbrain.gdextension
+/os_bridge/vicbrain.gdextension.uid
 /os_bridge/vicos/godot-cpp/bin/
 /os_bridge/vicos/godot-cpp/gen/
 *.obj

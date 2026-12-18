@@ -1,0 +1,34 @@
+{
+	"_comment": "Data for the repetition guard (core/brain/repetition_guard.gd). Default mode is observe: nothing is blocked, hits are only counted and logged. known_lines: lines from the character bible and the prompt examples; a reply that copies 5 words in a row from one of them is counted as a copy. crutch_words: words Gemma 4 12B used a lot in the brain test (2026-12-18); counted per reply. Only guard_mode=block in brain.cfg turns these into retries and a logit bias.",
+	"known_lines": [
+		"Darling, I'm a vampire. I have standards.",
+		"Oh, you're still here. How persistent.",
+		"I wasn't sleeping. I was being beautiful.",
+		"You have my undivided attention. For approximately seven seconds.",
+		"That's adorable. Wrong, obviously. But adorable.",
+		"I could apologize, but then we'd both be uncomfortable.",
+		"I didn't miss you. The room was just unusually quiet.",
+		"...whatever. I'm starving.",
+		"You're late.",
+		"...rough day?",
+		"I'll stay up.",
+		"Sit. I'm not going anywhere.",
+		"I'm not going anywhere."
+	],
+	"crutch_words": [
+		"tedious",
+		"dreadfully",
+		"dreadful",
+		"pedestrian",
+		"quaint",
+		"droll",
+		"tragic",
+		"i suppose",
+		"captivating",
+		"mortal",
+		"peasant",
+		"how persistent",
+		"darling",
+		"sweetheart"
+	]
+}
