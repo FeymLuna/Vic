@@ -199,6 +199,20 @@ dismissing_gesture, sigh -> relieved_sigh, laugh -> laughing, yawn, head_shake, 
 spielen den Clip einmal, aber nie über eine gehaltene Geste. Neue Clips `arms_crossed`, `look_at_nails` sind
 bereits eingetragen; chin -> `thinking`.
 
+## V-032 Ausdruck auf Vics eigene Mixamo-Clips abgestimmt (2026-12-18)
+
+- **Was:** Mixamo hat weder Arme-verschränken noch Nägel-betrachten (Katalog durchsucht, V-016). Diese
+  beiden Gesten bleiben IK-Platzhalter. Neu: `MOOD_CLIPS` im Controller, ein Ganzkörper-Clip pro Stimmung,
+  solange keine Gesten-Clip den Körper hat: beleidigt `hips_over_shoulder` (gehalten, die IK-Arme bleiben
+  verschränkt darüber), wehmütig `sad_idle`, neugierig `look_around` (beide loopen). Neue Reaktionen mit
+  Clip: shrug, sarcastic_nod, cocky, bashful, disappointed (sonst rejected), bow (formal_bow),
+  neck_stretch; als Beats in skeptisch, verlegen, selbstgefällig, genervt, gelangweilt.
+- **Warum:** Die Silhouette trägt die Stimmung in Desktop-Größe (V-031); echte Mocap-Körper schlagen IK.
+- **Regeln:** Ein laufender Reaktions-Clip wird nicht von einem Stimmungs-Clip abgeschnitten, der wartet,
+  bis der Körper wieder im Idle ist. Hält ein Gesten- oder Stimmungs-Clip den Körper, spielen Reaktionen
+  nur Gesicht und Ohren (ein Schmollen wird nie unterbrochen). Fehlt ein Clip, bleibt alles prozedural.
+- **Ungetestet:** die neuen Clips liegen nicht im Container, also kein Render. Nur Logik im Test (Fake-Animator).
+
 ## V-014 Körper über echte Mocap-Clips, nicht von Hand (2026-12-18)
 
 **Entschieden (Feym):** Mixamo, Clips außerhalb des Repos. Bei Fey sind handgebaute Gesten gescheitert

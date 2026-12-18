@@ -30,7 +30,7 @@ Eigenes Projekt. Muster aus FeymLuna/Fey dürfen übernommen werden, Code wird n
   `mood_library.gd`, drei Schichten, Ohren folgen `felt` (ehrlich), Gehirn-Schnittstelle `apply_brain`.
   Blush nur über `FaceRig` (godot-vrm-Spur zielt auf eine MToon-fremde Eigenschaft), nie zusätzlich koppeln.
   Ohren und Blinzeln gehören dem Controller, nicht vic.gd. Komponiert auf die Clip-Pose (V-031), Gesten lösen
-  Body-Clips aus (`GESTURE_CLIPS`), sonst IK-Platzhalter. Lesbarkeit immer in Desktop-Größe prüfen (`--desktop`).
+  Body-Clips aus (`GESTURE_CLIPS`), Stimmungen eigene Ganzkörper-Clips (`MOOD_CLIPS`, V-032), sonst IK-Platzhalter. Lesbarkeit immer in Desktop-Größe prüfen (`--desktop`).
 - `character/model_loader.gd`: lädt `res://character/model/Victoria-Vane.vrm`, misst Größe, Platzhalter
   wenn es fehlt. Das VRM ist **nicht** in git (V-004), `tools/sync-model.cmd` holt es.
 - `os_bridge/os_bridge.gd` (Autoload `OSBridge`): einzige Stelle für Win32, Mock ohne DLL.

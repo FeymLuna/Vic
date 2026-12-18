@@ -42,7 +42,8 @@ const MOODS := {
 		"ears": {"ear_up": -0.45, "ear_back": 0.15, "twitch": 0.1},
 		"blink": 0.6,
 		"beats": [{"every": [4.0, 9.0], "react": "inspect_nails"}, {"every": [11.0, 22.0], "react": "sigh"},
-				{"every": [25.0, 50.0], "react": "yawn"}, {"every": [18.0, 35.0], "react": "bored_shift"}],
+				{"every": [25.0, 50.0], "react": "yawn"}, {"every": [18.0, 35.0], "react": "bored_shift"},
+				{"every": [30.0, 60.0], "react": "neck_stretch"}],
 	},
 	# "hebt eine Augenbraue, wenn sie jemanden für besonders einfältig hält"
 	"skeptical": {
@@ -54,7 +55,8 @@ const MOODS := {
 				"head_tilt": [-0.2, 0.15, 0.6], "head_yaw": [-0.16, 0.1, 0.6], "gaze_x": [0.6, 0.1, 0.4], "body_lean": [-0.07, 0.1, 0.8]},
 		"ears": {"ear_up": 0.05, "ear_back": 0.2, "twitch": 0.2},
 		"blink": 0.7,
-		"beats": [{"every": [6.0, 12.0], "react": "brow_twitch"}, {"every": [14.0, 28.0], "react": "head_shake"}],
+		"beats": [{"every": [6.0, 12.0], "react": "brow_twitch"}, {"every": [14.0, 28.0], "react": "head_shake"},
+				{"every": [18.0, 34.0], "react": "sarcastic_nod"}],
 	},
 	# "legt den Kopf leicht schief und richtet ihre Öhrchen auf"
 	"curious": {
@@ -84,7 +86,7 @@ const MOODS := {
 				"Fcl_MTH_Small": 0.3, "Fcl_EYE_Close": 0.12},
 		"ears": {"ear_up": -0.55, "ear_back": 0.55, "twitch": 0.6},
 		"blink": 1.6,
-		"beats": [{"every": [2.5, 5.0], "react": "peek_back"}],
+		"beats": [{"every": [2.5, 5.0], "react": "peek_back"}, {"every": [12.0, 24.0], "react": "bashful"}],
 	},
 	# "verschränkt die Arme und dreht sich demonstrativ weg, bleibt aber in unmittelbarer Nähe"
 	"offended": {
@@ -116,7 +118,8 @@ const MOODS := {
 				"head_tilt": -0.15, "head_yaw": 0.1, "body_yaw": 0.14, "body_lean": -0.08, "gaze_y": -0.35},
 		"ears": {"ear_up": 0.65, "ear_back": 0.0, "twitch": 0.4},
 		"blink": 0.7,
-		"beats": [{"every": [5.0, 10.0], "react": "fang_flash"}, {"every": [7.0, 14.0], "react": "glance"}],
+		"beats": [{"every": [5.0, 10.0], "react": "fang_flash"}, {"every": [7.0, 14.0], "react": "glance"},
+				{"every": [16.0, 32.0], "react": "cocky"}],
 	},
 	# rare, genuine: she forgets to perform
 	"delighted": {
@@ -142,7 +145,7 @@ const MOODS := {
 				"head_yaw": -0.08},
 		"ears": {"ear_up": -0.2, "ear_back": 1.0, "twitch": 0.9},
 		"blink": 1.2,
-		"beats": [{"every": [3.0, 6.0], "react": "ear_flick"}],
+		"beats": [{"every": [3.0, 6.0], "react": "ear_flick"}, {"every": [14.0, 28.0], "react": "shrug"}],
 	},
 	"sleepy": {
 		"rise": 2.0,
@@ -191,6 +194,16 @@ const REACTIONS := {
 	"blow_kiss": [[0.0, {}], [0.3, {"Fcl_MTH_U": 0.7, "blinkLeft": 1.0, "VicBlush": 0.25}], [1.2, {"Fcl_MTH_U": 0.5, "VicBlush": 0.25}], [1.8, {}]],
 	"wave": [[0.0, {}], [0.2, {"relaxed": 0.4, "VicSmirkL": 0.3}], [1.5, {"relaxed": 0.35}], [2.0, {}]],
 	"nod_off": [[0.0, {}], [1.2, {"Fcl_EYE_Close": 0.4, "head_pitch": -0.14, "ear_up": -0.2}], [1.5, {"Fcl_EYE_Close": 0.1, "head_pitch": 0.02, "ear_up": 0.3}], [2.2, {}]],
+	# Keys for the clip-backed reactions added with Vic's own Mixamo set (c7ca8ab): the face/ears
+	# carry the attitude, the clip carries the body.
+	"shrug": [[0.0, {}], [0.2, {"Fcl_EYE_Close": 0.25, "VicSmirkL": 0.35, "head_tilt": 0.1}], [1.2, {"Fcl_EYE_Close": 0.2, "VicSmirkL": 0.3}], [1.7, {}]],
+	"sarcastic_nod": [[0.0, {}], [0.2, {"Fcl_EYE_Close": 0.4, "VicSmirkL": 0.6, "ear_up": -0.1}], [1.3, {"Fcl_EYE_Close": 0.35, "VicSmirkL": 0.5}], [1.8, {}]],
+	"cocky": [[0.0, {}], [0.25, {"VicSmirkL": 0.9, "VicSmirkR": 0.3, "ear_up": 0.5, "head_pitch": 0.1}], [1.6, {"VicSmirkL": 0.8, "ear_up": 0.4}], [2.2, {}]],
+	"bashful": [[0.0, {}], [0.2, {"VicBlush": 0.6, "gaze_x": -0.8, "gaze_y": -0.4, "ear_up": -0.5, "Fcl_MTH_Small": 0.4}],
+			[1.8, {"VicBlush": 0.55, "gaze_x": -0.6, "ear_up": -0.4}], [2.5, {}]],
+	"disappointed": [[0.0, {}], [0.3, {"Fcl_BRW_Sorrow": 0.4, "Fcl_EYE_Close": 0.3, "ear_up": -0.6}], [1.6, {"Fcl_BRW_Sorrow": 0.35, "ear_up": -0.5}], [2.2, {}]],
+	"bow": [[0.0, {}], [0.3, {"relaxed": 0.4, "Fcl_EYE_Close": 0.5, "VicSmirkL": 0.25}], [1.8, {"relaxed": 0.35}], [2.4, {}]],
+	"neck_stretch": [[0.0, {}], [0.4, {"Fcl_EYE_Close": 0.7, "ear_up": -0.2}], [2.0, {"Fcl_EYE_Close": 0.6}], [2.6, {}]],
 }
 
 

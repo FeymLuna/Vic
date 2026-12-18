@@ -169,7 +169,7 @@ var available := true
 var autonomy := true
 var played := []
 var _cur := ""
-func has_clip(c): return c in ["arms_crossed", "thinking", "surprised"]
+func has_clip(c): return c in ["arms_crossed", "thinking", "surprised", "sad_idle"]
 func play(c, hold := false):
 	played.append(c + (":hold" if hold else ""))
 	_cur = c
@@ -205,6 +205,15 @@ func _check_clip_slot(ex: Node, _sk: Skeleton3D) -> void:
 	_check(anim.played.back() == "stop", "leaving the mood stops the clip (%s)" % [anim.played])
 	ex.react("startle")
 	_check(anim.played.back() == "surprised", "startle plays the 'surprised' clip once when the body is free")
+	ex.set_mood("wistful")
+	_step(ex, 0.5)
+	_check(anim.played.back() == "surprised", "a mood clip waits while a reaction clip owns the body (%s)" % [anim.played])
+	anim._cur = ""  # the reaction clip ended, back at the idle
+	_step(ex, DT)
+	_check(anim.played.back() == "sad_idle:hold", "wistful then takes the body with its mood clip (%s)" % [anim.played])
+	ex.set_mood("composed")
+	_step(ex, DT)
+	_check(anim.played.back() == "stop", "leaving the mood stops the mood clip")
 	ex.bind_body_animator(null)
 	anim.queue_free()
 

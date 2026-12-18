@@ -54,6 +54,21 @@ const REACTION_CLIPS := {
 	"clap": ["clapping"],
 	"blow_kiss": ["blow_a_kiss"],
 	"wave": ["waving", "standing_greeting"],
+	"shrug": ["shrug"],
+	"sarcastic_nod": ["sarcastic_nod"],
+	"cocky": ["cocky"],
+	"bashful": ["bashful"],
+	"disappointed": ["disappointed", "rejected"],
+	"bow": ["formal_bow"],
+	"neck_stretch": ["neck_stretch"],
+}
+## Whole-body mood clips, held (poses) or looping (MOOD_LOOPS in the animator) while the mood lasts and
+## no gesture clip owns the body. The procedural layers still compose on top: offended keeps its IK
+## crossed arms (Mixamo has no arms-crossed clip) over the hip-shifted, turned-away stance.
+const MOOD_CLIPS := {
+	"offended": ["hips_over_shoulder"],
+	"wistful": ["sad_idle"],
+	"curious": ["look_around"],
 }
 const CLIP_ON := 0.5        # a gesture weight above this starts its clip, below it stops it
 const POSTURE_CHANNELS := ["head_yaw", "head_pitch", "head_tilt", "body_yaw", "body_lean", "slouch",
@@ -94,6 +109,7 @@ var _skel: Skeleton3D
 var _dt := 0.0
 var _animator: Node
 var _gesture_clip := {}   # gesture -> clip name in the body animator
+var _mood_clip := {}      # mood -> clip name in the body animator
 var _clip_playing := ""
 
 
@@ -221,6 +237,7 @@ func channel(name: String) -> float:
 func bind_body_animator(animator: Node) -> void:
 	_animator = animator
 	_gesture_clip.clear()
+	_mood_clip.clear()
 	body.overrides.clear()
 	if animator == null or not animator.get("available"):
 		return
@@ -231,6 +248,11 @@ func bind_body_animator(animator: Node) -> void:
 				body.overrides[g] = true
 				print("[Expression] gesture %s plays clip '%s'" % [g, c])
 				break
+	for m: String in MOOD_CLIPS:
+		for c: String in MOOD_CLIPS[m]:
+			if animator.has_clip(c):
+				_mood_clip[m] = c
+				break
 
 
 func gesture_source(gesture: String) -> String:
@@ -238,7 +260,7 @@ func gesture_source(gesture: String) -> String:
 
 
 func _drive_clips(out: Dictionary) -> void:
-	if _animator == null or _gesture_clip.is_empty():
+	if _animator == null or (_gesture_clip.is_empty() and _mood_clip.is_empty()):
 		return
 	_animator.autonomy = _mood == Lib.DEFAULT_MOOD
 	var best := ""
@@ -248,9 +270,11 @@ func _drive_clips(out: Dictionary) -> void:
 		if w > best_w:
 			best = g
 			best_w = w
-	var want: String = _gesture_clip.get(best, "")
-	if want != "" and want != _clip_playing:
-		# held: the clip keeps its last frame until the mood lets go
+	var want: String = _gesture_clip.get(best, _mood_clip.get(_mood, ""))
+	if want != "" and _clip_playing == "" and _animator.current() != "":
+		pass  # a one-shot reaction clip owns the body: take over once it is back at the idle
+	elif want != "" and want != _clip_playing:
+		# held: the clip keeps its last frame until the mood lets go (loops simply keep looping)
 		if _animator.play(want, true):
 			_clip_playing = want
 	elif want == "" and _clip_playing != "":
