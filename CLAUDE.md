@@ -27,6 +27,8 @@ Eigenes Projekt. Muster aus FeymLuna/Fey dürfen übernommen werden, Code wird n
 - `os_bridge/os_bridge.gd` (Autoload `OSBridge`): einzige Stelle für Win32, Mock ohne DLL.
   `os_bridge/vicos/`: C++ GDExtension (godot-cpp Submodul), Build `os_bridge/vicos/build.cmd` (V-005).
 - `ui/tray.gd`: Tray-Symbol, einziger Weg zum Beenden.
+- Skripte per `preload` verdrahten, **kein `class_name` als Typ in Laufzeitcode**: der globale Klassen-Cache
+  existiert erst nach Editor/--import, ein frischer Start scheiterte daran (Parse-Fehler, 2026-12-18).
 - Verbotsliste (Code-Review-Kriterium): kein SetWindowsHookEx, kein SendInput/keybd_event/mouse_event, kein
   ReadProcessMemory, keine Audio-Aufnahme, keine Netzwerk-APIs.
 
@@ -42,6 +44,7 @@ Eigenes Projekt. Muster aus FeymLuna/Fey dürfen übernommen werden, Code wird n
 ## Offen
 
 - Feyms Bestätigung der Annahmen V-001 bis V-004.
-- Live-Test auf Windows: Transparenz, Klick-Durchlass, Ziehen über Monitore, Hz-Wechsel.
+- Live-Test auf Windows: Build, Import, Smoke-Test und Start laufen auf Feyms Rechner (2026-12-18, VicOS
+  geladen, 2 Overlays). Offen ist Feyms Sichtprüfung: Transparenz, Klick-Durchlass, Ziehen, 120 Hz, Federn.
 - Vollbild-Apps: Vic soll ausweichen statt sich zu verstecken (Fey D-041), noch nicht gebaut.
 - Modell-Befunde: V-007 (v0.2), V-008 (v0.3), V-009 (v0.4, aktuell).
