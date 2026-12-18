@@ -8,11 +8,13 @@ extends Node3D
 const OverlayManagerScript := preload("res://core/overlay/overlay_manager.gd")
 const VicScript := preload("res://character/vic.gd")
 const TrayScript := preload("res://ui/tray.gd")
+const LifeDriverScript := preload("res://core/life/life_driver.gd")
 
 ## Tests set this before adding the app: a running Vic must not make a test exit silently.
 var skip_single_instance := false
 var overlays: Node
 var vic: Node3D
+var life: Node  # core/life/life_driver.gd: her inner life (signal life_event, member life)
 
 
 func _ready() -> void:
@@ -32,4 +34,7 @@ func _ready() -> void:
 	tray.name = "Tray"
 	add_child(tray)
 	overlays.figure_right_clicked.connect(tray.show_menu_at)
+	life = LifeDriverScript.new()
+	life.name = "Life"
+	add_child(life)
 	print("[VicApp] up: %d overlay(s), native bridge: %s" % [overlays.overlays.size(), OSBridge.is_native()])

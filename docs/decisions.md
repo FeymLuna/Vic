@@ -177,3 +177,28 @@ talk_question, talk_side, happy_gesture.
 keinen eleganten Schwebe-Idle; das Schweben bleibt Steh-Idle plus additive Beine.
 **Fehlt bei Mixamo:** Arme verschränken, Nägel betrachten. Bleibt bis auf Weiteres IK im Ausdrucks-Teil.
 **Finger:** Wenn der aktive Clip Finger animiert, steht die prozedurale Fingerkrümmung still.
+
+## V-040 Eigenleben als Zustandsmodell, LLM nur als Stimme (2026-12-18)
+
+**Was:** `core/life/` (siehe `docs/eigenleben.md`): Uhr, Launen, Aktivitäten, Vertrautheit, Sprechregeln und
+Bemerkungsgedächtnis sind deterministischer Code mit Zufall aus einem RNG. Das Gehirn bekommt pro Initiative ein
+Thema und einen Kontextblock und liefert nur die Worte.
+**Warum:** Fey legte Rhythmus und Entscheidung ins LLM (Prompt-Zeilen, Herzschlag alle 14 bis 34 s). Der
+Gemma-Test vom 2026-12-18 zeigt: Ton ja, aber Beispiele kopiert, Lieblingswörter wiederholt. Je weniger das Modell
+entscheiden muss, desto konsistenter bleibt sie, und sie lebt weiter, wenn das LLM langsam oder aus ist.
+**Übernommen aus Fey:** autonome Stimmung (D-046), keine harten Trigger aus Nutzer-Eingaben (D-059),
+Gedankenstrich-Verbot (D-113). **Bewusst anders:** Profil-Überschreiben durch das LLM (D-066/068) ersetzt durch
+Einzeldatensätze; Familiarity aus Start und Klicks ersetzt durch freiwillige Zuwendung; fester Schweige-Timer
+(D-083) ersetzt durch Budget, Stolz-Sperre und benannte Schweigegründe.
+**Beleg:** `tests/life_test.gd` 72/72, `tests/life_sim.gd` 150 Tage je Profil, Smoke-Test PASS.
+**Offen:** Sensoren in VicOS (Leerlauf, Vordergrund, Vollbild, Musik); Anbindung Gehirn und Körper; Live-Gefühl.
+
+## V-041 Wecker 20:45: Profil "wach unter Protest" (entschieden, Feym 2026-12-18)
+
+**Was:** Vic bleibt nachtaktiv, das Weckritual um 20:45 bleibt, tagsüber ist sie groggy wach, solange der Nutzer
+da ist, nickt je nach Vertrautheit ein (Stufe 0: 65 % der halben Stunden, Stufe 5: 5 %), Mittagsschlaf 14:00 bis
+15:30, gibt nach 20 Minuten ohne Nutzer auf.
+**Warum:** Einziger der drei Wege, bei dem ihre Anwesenheit selbst eine Aussage ist (sie bleibt für dich wach und
+würde es nie zugeben). Simuliert: 85 % der Schreibtischzeit wach, gegenüber 29 % (wörtlich) und 64 % (verankert).
+**Preis:** "groggy" prägt den Großteil der gemeinsamen Zeit (Eintönigkeitsrisiko), mehr Gehirn-Last am Tag,
+die Fiktion wird gedehnt. Alternativen gebaut, Wechsel über `LifeClock.profile`.

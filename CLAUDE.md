@@ -30,6 +30,10 @@ Eigenes Projekt. Muster aus FeymLuna/Fey dürfen übernommen werden, Code wird n
   wenn es fehlt. Das VRM ist **nicht** in git (V-004), `tools/sync-model.cmd` holt es.
 - `os_bridge/os_bridge.gd` (Autoload `OSBridge`): einzige Stelle für Win32, Mock ohne DLL.
   `os_bridge/vicos/`: C++ GDExtension (godot-cpp Submodul), Build `os_bridge/vicos/build.cmd` (V-005).
+- `core/life/` (V-040, `docs/eigenleben.md`): Vics Eigenleben als Zustandsmodell. `LifeDriver` (Node "Life" in
+  VicApp) tickt 1 Hz, speichert `user://life.json`, Signal `life_event`. Das Gehirn formuliert nur, entscheidet nicht.
+  Rhythmus-Profil `LifeClock.profile` (protest, von Feym entschieden, V-041). Tests: `tests/life_test.gd`
+  (`--script`), Zeitraffer `tests/life_sim.gd -- days=150`.
 - `ui/tray.gd`: Menü "Vic beenden" über Tray-Symbol und Rechtsklick auf Vic (V-011).
 - Skripte per `preload` verdrahten, **kein `class_name` als Typ in Laufzeitcode**: der globale Klassen-Cache
   existiert erst nach Editor/--import, ein frischer Start scheiterte daran (Parse-Fehler, 2026-12-18).
@@ -52,4 +56,7 @@ Eigenes Projekt. Muster aus FeymLuna/Fey dürfen übernommen werden, Code wird n
   gefixt, V-010; Körper braucht echte Animationsclips), heller Saum an der Silhouette (Hypothese in decisions).
 - Ziel laut Feym: deutlich höhere Production Quality als Fey.
 - Vollbild-Apps: Vic soll ausweichen statt sich zu verstecken (Fey D-041), noch nicht gebaut.
+- Eigenleben: VicOS-Sensoren fehlen noch (Leerlauf, Vordergrund, Vollbild, Musik); Gehirn und Körper müssen
+  `life_event` konsumieren; erste Begegnung braucht ein
+  Kennenlernen (aktuell kann sie beim allerersten Start eindösen).
 - Modell-Befunde: V-007 (v0.2), V-008 (v0.3), V-009 (v0.4, aktuell).
