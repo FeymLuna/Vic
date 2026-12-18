@@ -1,11 +1,17 @@
 @echo off
 rem Copies the current Vic model from the working folder into the project and reimports it (V-004).
-rem The VRM is NOT in git. Source can be overridden:  set VIC_MODEL_SRC=D:\path\Vic.vrm
+rem The VRM is NOT in git. By default the NEWEST Victoria-Vane*.vrm in the working folder wins
+rem (v03 is named Victoria-Vane-v03.vrm). Force a file:  set VIC_MODEL_SRC=D:\path\Vic.vrm
 setlocal
 cd /d "%~dp0.."
-if "%VIC_MODEL_SRC%"=="" set "VIC_MODEL_SRC=%USERPROFILE%\Cowork\Projects\Vic\Victoria-Vane.vrm"
+if "%VIC_MODEL_DIR%"=="" set "VIC_MODEL_DIR=%USERPROFILE%\Cowork\Projects\Vic"
+if "%VIC_MODEL_SRC%"=="" (
+  for /f "delims=" %%F in ('dir /b /o-d /a-d "%VIC_MODEL_DIR%\Victoria-Vane*.vrm" 2^>nul') do (
+    if not defined VIC_MODEL_SRC set "VIC_MODEL_SRC=%VIC_MODEL_DIR%\%%F"
+  )
+)
 if not exist "%VIC_MODEL_SRC%" (
-  echo Modell nicht gefunden: %VIC_MODEL_SRC%
+  echo Kein Modell gefunden in %VIC_MODEL_DIR% ^(Victoria-Vane*.vrm^)
   exit /b 1
 )
 copy /Y "%VIC_MODEL_SRC%" "character\model\Victoria-Vane.vrm" >nul || exit /b 1

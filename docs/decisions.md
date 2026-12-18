@@ -38,7 +38,7 @@ Fenster an.
 ## V-004 Das VRM liegt nicht im Repo (Annahme)
 
 **Was:** `character/model/*.vrm` ist in `.gitignore`. `tools/sync-model.cmd` kopiert die aktuelle Datei aus
-`%USERPROFILE%\Cowork\Projects\Vic\` und importiert sie neu. Fehlt das Modell, zeigt die App eine Kapsel.
+`%USERPROFILE%\Cowork\Projects\Vic\` (die neueste `Victoria-Vane*.vrm`) und importiert sie neu. Fehlt das Modell, zeigt die App eine Kapsel.
 **Warum:** Das Modell wird parallel weiterbearbeitet (16,7 MB je Version, Binärdatei), Feyms Regel: was nicht
 ins Repo gehört, liegt im Working Folder. Der Code kennt nur einen Pfad und einen kleinen Vertrag
 (humanoide Knochennamen, optionale Extras), deshalb bricht ein Tausch nichts.
@@ -74,3 +74,20 @@ Gemessen 2026-12-18 im Container (glTF-JSON und Godot-Import):
   `StandardMaterial3D` (PBR), das Fey-Gesicht als MToon. Licht wirkt deshalb auf Kleidung und Haare anders
   als auf das Gesicht.
 - 171k Dreiecke (Fey 44,6k).
+
+## V-008 Modell v0.3 eingebaut (2026-12-18)
+
+Tausch nur über `tools/sync-model.cmd`, kein Code geändert. Smoke-Test grün, Render unter Xvfb korrekt.
+Gemessen:
+- 112 Knochen (v0.2: 88), alle Pflichtknochen und `VicEarBase/Tip_L/R` da. Die Ohren federn jetzt über
+  `Vic_EarFlex_*` als Kinder von `VicEarTip`; Vics Ohr-Idle dreht Base/Tip und bleibt damit verträglich.
+- 16 Spring-Ketten, 8 Collider (v0.2: 4 und 0): Dutts, Haare, Kragen, Ärmel, Rüschen, Ohrenden schwingen beim
+  Schweben und Ziehen mit.
+- 16 Materialien. Alpha: BLEND bei EyeHighlight, FaceBrow, FaceEyelash, FaceEyeline, `Rose Cheeks`; MASK bei Body,
+  FaceMouth, Face, EyeWhite und `Victoria Garnet` (Iris, Cutout 0.45). Die 7 Vic-Materialien (Index 9 bis 15)
+  haben weiter kein MToon und kommen als PBR an.
+- `VicBlush` ist jetzt stufenlos: Morph plus UV-Verschiebung auf `Rose Cheeks`. godot-vrm backt beides in die
+  Ausdrucks-Animation `VicBlush` (`textureTransformBinds`, setzt `uv1_offset`). Wer später nur den Morph setzt,
+  bekommt keine Farbe; Blush also über die Ausdrucks-Animation steuern.
+- Shape-Indizes haben sich verschoben; der Code löst Shapes nur über Namen auf.
+- Größe: Hülle 137 x 355 px, praktisch gleich wie v0.2.

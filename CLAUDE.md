@@ -44,4 +44,4 @@ Eigenes Projekt. Muster aus FeymLuna/Fey dürfen übernommen werden, Code wird n
 - Feyms Bestätigung der Annahmen V-001 bis V-004.
 - Live-Test auf Windows: Transparenz, Klick-Durchlass, Ziehen über Monitore, Hz-Wechsel.
 - Vollbild-Apps: Vic soll ausweichen statt sich zu verstecken (Fey D-041), noch nicht gebaut.
-- Modell v0.2 Befund: V-007.
+- Modell-Befunde: V-007 (v0.2), V-008 (v0.3, aktuell).
