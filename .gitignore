@@ -32,3 +32,6 @@ export_credentials.cfg
 Thumbs.db
 desktop.ini
 __pycache__/
+
+# Body clips (Mixamo-derived) stay OUT of the public repo (V-014); tools/sync-model.cmd copies them
+/character/anim/*.res
