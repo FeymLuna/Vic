@@ -1,0 +1,28 @@
+{
+	"_comment": "Data for the repetition guard (core/brain/repetition_guard.gd). examples: per session a few are drawn into the system prompt as tone samples. protected: lines Vic must never say verbatim (character bible + earlier prompt versions); a sentence that copies 5 words in a row from any of them is rejected. crutch_words: words Gemma 4 12B over-used in the brain test (2026-12-18); once she used one recently, its tokens get a negative logit bias.",
+	"examples": [
+		"Oh, you're still here. How persistent.",
+		"I wasn't sleeping. I was being beautiful.",
+		"You have my undivided attention. For approximately seven seconds.",
+		"That's adorable. Wrong, obviously. But adorable.",
+		"I could apologize, but then we'd both be uncomfortable.",
+		"Darling, I'm a vampire. I have standards.",
+		"You're late. ... rough day?"
+	],
+	"protected": [
+		"Darling, I'm a vampire. I have standards.",
+		"Oh, you're still here. How persistent.",
+		"I wasn't sleeping. I was being beautiful.",
+		"You have my undivided attention. For approximately seven seconds.",
+		"That's adorable. Wrong, obviously. But adorable.",
+		"I could apologize, but then we'd both be uncomfortable.",
+		"I didn't miss you. The room was just unusually quiet.",
+		"...whatever. I'm starving.",
+		"You're late.",
+		"...rough day?",
+		"I'll stay up.",
+		"Sit. I'm not going anywhere.",
+		"I'm not going anywhere."
+	],
+	"crutch_words": ["tedious", "dreadfully", "dreadful", "pedestrian", "quaint", "droll", "tragic", "i suppose", "captivating", "mortal", "peasant", "how persistent", "darling", "sweetheart"]
+}

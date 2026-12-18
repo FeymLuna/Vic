@@ -1,0 +1,13 @@
+; Copied to res://os_bridge/vicbrain.gdextension by build.cmd AFTER a successful build.
+[configuration]
+
+entry_symbol = "vicbrain_library_init"
+compatibility_minimum = "4.4"
+reloadable = false
+
+[libraries]
+
+windows.debug.x86_64 = "res://os_bridge/bin/vicbrain.windows.template_debug.x86_64.dll"
+windows.release.x86_64 = "res://os_bridge/bin/vicbrain.windows.template_release.x86_64.dll"
+linux.debug.x86_64 = "res://os_bridge/bin/libvicbrain.linux.template_debug.x86_64.so"
+linux.release.x86_64 = "res://os_bridge/bin/libvicbrain.linux.template_release.x86_64.so"
